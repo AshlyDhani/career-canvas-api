@@ -47,5 +47,8 @@ class DatabaseSeeder extends Seeder
 
         // Streams append their own seeders here, e.g.:
         // $this->call([JobSeeder::class, ArticleSeeder::class]);
+
+        // Stream E — SEO & content: launch blog categories + articles.
+        $this->call(SeoContentSeeder::class);
     }
 }
