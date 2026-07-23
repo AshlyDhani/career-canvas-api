@@ -1,9 +1,11 @@
 <?php
 
+require_once __DIR__.'/Helpers.php';
+
 /**
  * Stream E — per-page meta + JSON-LD bundles: canonical, robots (incl. noindex
  * for expired jobs), OpenGraph, and hub/category/location/company landing pages.
- * Uses bindJobs()/sampleJob() from StructuredDataTest.php.
+ * Uses bindJobs()/sampleJob() from Helpers.php.
  */
 it('builds the home page bundle with Organization JSON-LD', function () {
     $response = $this->getJson('/api/seo/pages/home')->assertOk();

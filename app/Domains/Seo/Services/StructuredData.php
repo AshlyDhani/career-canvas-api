@@ -81,6 +81,11 @@ final class StructuredData
             $schema['applicantLocationRequirements'] = count($requirements) === 1 ? $requirements[0] : $requirements;
         }
 
+        // tags → schema.org keywords (comma-separated Text). Fed by A's job_tags.
+        if ($job->tags !== []) {
+            $schema['keywords'] = implode(', ', $job->tags);
+        }
+
         if (($salary = $this->baseSalary($job)) !== null) {
             $schema['baseSalary'] = $salary;
         }

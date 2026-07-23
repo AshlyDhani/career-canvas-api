@@ -2,10 +2,12 @@
 
 use App\Domains\Seo\Models\Article;
 
+require_once __DIR__.'/Helpers.php';
+
 /**
  * Stream E DoD: XML sitemap output (index + per-hub + articles), robots.txt and
  * llms.txt. Live jobs appear; expired jobs and non-indexable articles do not.
- * Uses bindJobs()/sampleJob() from StructuredDataTest.php.
+ * Uses bindJobs()/sampleJob() from Helpers.php.
  */
 it('serves a sitemap index listing every hub and the articles sitemap', function () {
     $response = $this->get('/api/seo/sitemap.xml')->assertOk();
