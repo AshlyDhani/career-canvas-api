@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class EloquentJobDataSource implements JobDataSource
 {
-    /** Stream A's business listings table (its `Job` model → `job_listings`). */
+    /** Stream A's business listings table (its `JobListing` model → `job_listings`). */
     private const TABLE = 'job_listings';
 
     public function find(string $slug): ?SeoJob
