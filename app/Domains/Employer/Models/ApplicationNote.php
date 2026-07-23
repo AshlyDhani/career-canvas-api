@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Domains\Employer\Models;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Stream C — a private note on an application. Never surfaced to the candidate.
+ */
+class ApplicationNote extends Model
+{
+    protected $fillable = [
+        'application_id',
+        'author_user_id',
+        'body',
+    ];
+
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(Application::class);
+    }
+
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'author_user_id');
+    }
+}
