@@ -1,44 +1,13 @@
 <?php
 
-use App\Domains\Seo\Contracts\JobDataSource;
-use App\Domains\Seo\Services\ArrayJobDataSource;
+require_once __DIR__.'/Helpers.php';
 
 /**
  * Stream E DoD: valid JobPosting JSON-LD for a live job, plus Organization and
  * BreadcrumbList. Jobs come from an in-memory JobDataSource so the SEO surface
- * is testable before Stream A's tables land.
+ * is testable before Stream A's tables land. bindJobs()/sampleJob() live in
+ * Helpers.php so every Seo test file self-loads them (see that file's note).
  */
-function bindJobs(array $jobs): void
-{
-    app()->instance(JobDataSource::class, new ArrayJobDataSource($jobs));
-}
-
-function sampleJob(array $overrides = []): array
-{
-    return array_merge([
-        'slug' => 'senior-php-developer-harare',
-        'title' => 'Senior PHP Developer',
-        'description' => 'Build and maintain Laravel applications for a growing fintech.',
-        'company_name' => 'PayNow',
-        'company_slug' => 'paynow',
-        'company_logo' => 'https://cdn.example.com/paynow.png',
-        'company_url' => 'https://paynow.co.zw',
-        'hub' => 'zimbabwe',
-        'date_posted' => '2026-07-10T09:00:00Z',
-        'valid_through' => '2026-08-30T00:00:00Z',
-        'employment_type' => 'Full-time',
-        'location' => 'Harare',
-        'location_region' => 'Harare Province',
-        'location_country' => 'ZW',
-        'eligibility' => ['Zimbabwe'],
-        'category' => 'Engineering',
-        'salary_currency' => 'USD',
-        'salary_min' => 1500,
-        'salary_max' => 2500,
-        'salary_unit' => 'MONTH',
-    ], $overrides);
-}
-
 it('emits valid JobPosting JSON-LD for a live job', function () {
     bindJobs([sampleJob()]);
 

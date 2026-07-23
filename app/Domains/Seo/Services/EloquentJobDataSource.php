@@ -6,6 +6,7 @@ use App\Domains\Seo\Contracts\JobDataSource;
 use App\Domains\Seo\Data\SeoCompany;
 use App\Domains\Seo\Data\SeoJob;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -13,16 +14,20 @@ use Illuminate\Support\Facades\Schema;
  * Production {@see JobDataSource}: read-only projection over Stream A's tables.
  *
  * PARALLEL-SAFETY: this NEVER creates, alters or writes A's tables, and never
- * imports A's Eloquent models (which don't exist until A lands). It reads via
- * the query builder and is fully guarded — if the listings table is absent,
- * every method returns empty, so the whole SEO surface stays green before A
- * merges. Column names track the documented schema (BACKEND_PLAN §5); unknown
- * columns degrade to null rather than throwing.
+ * imports A's Eloquent models. It reads via the query builder and is fully
+ * guarded — if the listings table (or a related table/column) is absent, the
+ * affected read degrades to empty rather than throwing, so the whole SEO
+ * surface stays green even against a bare foundation.
  *
  * Stream A's business listings table is `job_listings` (NOT `jobs` — the
  * Foundation's DB queue driver already owns `jobs`; streams never collide on a
- * table name, §3). When A lands, A may keep this reader or bind its own
- * JobDataSource implementation — no SEO code changes either way.
+ * table name, §3). A relates everything by FK: the hub lives in `hub_id`
+ * (→ `hubs`), the company in `company_id` (→ `companies`), category/location
+ * likewise, and eligibility labels / tags are child rows
+ * (`job_eligibility_labels`, `job_tags`). This reader joins the parents and
+ * hydrates the children so JobPosting gets its hub slug, hiringOrganization,
+ * applicantLocationRequirements (← eligibility) and keywords (← tags).
+ * (Closes E-FU-1 + folds in A-FU-1 — see docs/BACKEND_PLAN.md §9.)
  */
 final class EloquentJobDataSource implements JobDataSource
 {
@@ -35,23 +40,24 @@ final class EloquentJobDataSource implements JobDataSource
             return null;
         }
 
-        $row = DB::table(self::TABLE)->where('slug', $slug)->first();
+        // A single job — including expired ones, so its page can render noindex.
+        $rows = $this->baseQuery()->where(self::TABLE.'.slug', $slug)->limit(1)->get();
 
-        return $row ? $this->map($row) : null;
+        return $this->hydrate($rows)[0] ?? null;
     }
 
     public function forHub(string $hub, int $limit = 50000): array
     {
-        if (! $this->available()) {
+        if (! $this->available() || ! $this->hasHubJoin()) {
             return [];
         }
 
         $rows = $this->liveQuery()
-            ->where(self::TABLE.'.hub', $hub)
+            ->where('hubs.slug', $hub)
             ->limit($limit)
             ->get();
 
-        return $rows->map(fn ($r) => $this->map($r))->all();
+        return $this->hydrate($rows);
     }
 
     public function all(int $limit = 50000): array
@@ -60,8 +66,7 @@ final class EloquentJobDataSource implements JobDataSource
             return [];
         }
 
-        return $this->liveQuery()->limit($limit)->get()
-            ->map(fn ($r) => $this->map($r))->all();
+        return $this->hydrate($this->liveQuery()->limit($limit)->get());
     }
 
     public function categoriesForHub(string $hub): array
@@ -82,12 +87,54 @@ final class EloquentJobDataSource implements JobDataSource
     }
 
     /**
+     * Base projection: the listing row plus its resolved parents (hub slug,
+     * company, category, location) via LEFT JOINs. Each join is guarded on its
+     * FK column + table so the reader stays resilient against a partial schema.
+     * Children (eligibility labels, tags) are attached later in {@see hydrate()}
+     * to avoid row multiplication.
+     */
+    private function baseQuery(): Builder
+    {
+        $q = DB::table(self::TABLE)->select(self::TABLE.'.*');
+
+        if ($this->hasHubJoin()) {
+            $q->leftJoin('hubs', 'hubs.id', '=', self::TABLE.'.hub_id')
+                ->addSelect('hubs.slug as hub');
+        }
+        if (Schema::hasColumn(self::TABLE, 'company_id') && Schema::hasTable('companies')) {
+            $q->leftJoin('companies', 'companies.id', '=', self::TABLE.'.company_id')
+                ->addSelect([
+                    'companies.name as company_name',
+                    'companies.slug as company_slug',
+                    'companies.website as company_website',
+                ]);
+        }
+        if (Schema::hasColumn(self::TABLE, 'category_id') && Schema::hasTable('categories')) {
+            $q->leftJoin('categories', 'categories.id', '=', self::TABLE.'.category_id')
+                ->addSelect([
+                    'categories.name as category',
+                    'categories.slug as category_slug',
+                ]);
+        }
+        if (Schema::hasColumn(self::TABLE, 'location_id') && Schema::hasTable('locations')) {
+            $q->leftJoin('locations', 'locations.id', '=', self::TABLE.'.location_id')
+                ->addSelect([
+                    'locations.name as location_locality',
+                    'locations.province as location_region',
+                    'locations.country as location_country',
+                ]);
+        }
+
+        return $q;
+    }
+
+    /**
      * Base query for live (indexable) jobs, newest first. Excludes rows past
      * their closing date or flagged expired, guarding on optional columns.
      */
     private function liveQuery(): Builder
     {
-        $q = DB::table(self::TABLE);
+        $q = $this->baseQuery();
 
         if (Schema::hasColumn(self::TABLE, 'expired_at')) {
             $q->whereNull(self::TABLE.'.expired_at');
@@ -110,15 +157,68 @@ final class EloquentJobDataSource implements JobDataSource
     }
 
     /**
-     * Map a raw listings row (+ resolved company) into the SEO DTO. Reads through
-     * fromArray so column-name flexibility lives in one place.
+     * Turn raw listing rows into {@see SeoJob} DTOs, attaching each row's
+     * eligibility labels and tags fetched in two batched child queries (one
+     * `whereIn` each — no N+1).
+     *
+     * @param  Collection<int, object>  $rows
+     * @return list<SeoJob>
      */
-    private function map(object $row): SeoJob
+    private function hydrate(Collection $rows): array
     {
-        $data = (array) $row;
+        if ($rows->isEmpty()) {
+            return [];
+        }
 
+        $ids = $rows->pluck('id')->all();
+        $eligibility = $this->childValues('job_eligibility_labels', $ids, 'label');
+        $tags = $this->childValues('job_tags', $ids, 'label');
+
+        return $rows->map(function (object $row) use ($eligibility, $tags): SeoJob {
+            $data = (array) $row;
+            $data['eligibility_labels'] = $eligibility[$row->id] ?? [];
+            $data['tags'] = $tags[$row->id] ?? [];
+
+            return $this->map($data);
+        })->all();
+    }
+
+    /**
+     * Fetch a child table's string column grouped by parent listing id. Guarded
+     * so a missing child table simply yields no labels rather than throwing.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, list<string>>
+     */
+    private function childValues(string $table, array $ids, string $column): array
+    {
+        if ($ids === [] || ! Schema::hasTable($table)) {
+            return [];
+        }
+
+        $out = [];
+        DB::table($table)
+            ->whereIn('job_listing_id', $ids)
+            ->orderBy('id')
+            ->get(['job_listing_id', $column])
+            ->each(function (object $r) use (&$out, $column): void {
+                $out[$r->job_listing_id][] = (string) $r->{$column};
+            });
+
+        return $out;
+    }
+
+    /**
+     * Map a projected listing row (parents joined, children pre-attached) into
+     * the SEO DTO. Reads through fromArray so column-name flexibility lives in
+     * one place.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function map(array $data): SeoJob
+    {
         $company = new SeoCompany(
-            name: (string) ($data['company_name'] ?? $this->companyField($data, 'name') ?? 'Unknown'),
+            name: (string) ($data['company_name'] ?? 'Unknown'),
             slug: $this->companyField($data, 'slug'),
             logoUrl: $this->companyField($data, 'logo') ?? $this->companyField($data, 'logo_url'),
             websiteUrl: $this->companyField($data, 'website') ?? $this->companyField($data, 'website_url'),
@@ -127,6 +227,17 @@ final class EloquentJobDataSource implements JobDataSource
         $data['company'] = $company;
         $data['eligibility_labels'] = $this->decodeList($data['eligibility_labels'] ?? $data['eligibility'] ?? null);
         $data['tags'] = $this->decodeList($data['tags'] ?? null);
+
+        // A stores the salary cadence as `salary_period` (month|year|hour); the
+        // DTO/JSON-LD want a schema.org unitText (MONTH|YEAR|HOUR|…).
+        if (! isset($data['salary_unit']) && ! empty($data['salary_period'])) {
+            $data['salary_unit'] = strtoupper((string) $data['salary_period']);
+        }
+
+        // Expired flag for noindex: derive from lifecycle status when present.
+        if (! isset($data['expired']) && isset($data['status'])) {
+            $data['expired'] = in_array($data['status'], ['expired', 'closed'], true);
+        }
 
         return SeoJob::fromArray($data);
     }
@@ -176,6 +287,15 @@ final class EloquentJobDataSource implements JobDataSource
     private function wrap(array $jobs): ArrayJobDataSource
     {
         return new ArrayJobDataSource($jobs);
+    }
+
+    /**
+     * True when the listing → hub join is available (A's `hub_id` FK + `hubs`).
+     * Hub scoping keys off `hubs.slug`, so without it hub reads yield nothing.
+     */
+    private function hasHubJoin(): bool
+    {
+        return Schema::hasColumn(self::TABLE, 'hub_id') && Schema::hasTable('hubs');
     }
 
     /**
