@@ -7,7 +7,10 @@ alerts. Every response uses the shared envelope and conventions in
 
 > **Owned tables (Stream B):** `candidate_profiles`, `cvs`, `cv_sections`,
 > `cv_templates`, `documents`, `saved_jobs`, `applications_tracker`, `job_alerts`.
-> `job_id`/`hub` reference Stream A data by value only (no cross-stream FK).
+> A referenced job is polymorphic `(job_source, job_id)` — `job_source` is
+> `listing` (Stream A `job_listings`, aggregated) or `post` (Stream C `job_posts`,
+> direct employer posts). Referenced by value only, no cross-stream FK. `hub`
+> likewise references Stream A's fixed hubs by value.
 
 ## Auth & roles
 
@@ -76,8 +79,8 @@ At most one CV per candidate is `is_primary`; setting one demotes the rest.
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/candidate/saved-jobs?hub=` | Optional hub filter. |
-| `POST` | `/candidate/saved-jobs` | `job_id`, `hub`, optional snapshot (`job_title`, `company_name`, `location`). Idempotent per `(user, job)`. |
+| `GET` | `/candidate/saved-jobs?hub=&job_source=` | Optional hub / source filter. |
+| `POST` | `/candidate/saved-jobs` | `job_id`, `hub`, `job_source?` (`listing`\|`post`, default `listing`), optional snapshot (`job_title`, `company_name`, `location`). Idempotent per `(user, job_source, job)`. |
 | `DELETE` | `/candidate/saved-jobs/{savedJob}` | |
 
 ## Application tracker (Module 5)
@@ -88,7 +91,7 @@ Moving out of `saved` stamps `applied_at` automatically (once).
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/candidate/applications?status=&hub=` | |
-| `POST` | `/candidate/applications` | `job_title` required; `job_id?`, `hub?`, `status?`, snapshot + `notes?`, `applied_at?`. |
+| `POST` | `/candidate/applications` | `job_title` required; `job_source?`, `job_id?` (both null ⇒ off-platform), `hub?`, `status?`, snapshot + `notes?`, `applied_at?`. |
 | `PUT` | `/candidate/applications/{application}` | Change status / edit. |
 | `DELETE` | `/candidate/applications/{application}` | |
 

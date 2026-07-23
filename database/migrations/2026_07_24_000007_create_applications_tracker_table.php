@@ -8,8 +8,12 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Stream B — applications_tracker (Module 5). The candidate's PERSONAL kanban:
  * Saved → Applied → Interview → Offer → Rejected. Distinct from Stream C's
- * `applications` table (employer-side inbox); this is the candidate's own copy
- * and may include jobs applied to off-platform (hence nullable job_id + snapshot).
+ * `applications` table (employer-side inbox); this is the candidate's own copy.
+ *
+ * The referenced job is polymorphic `(job_source, job_id)` — `job_listings`
+ * (Stream A) or `job_posts` (Stream C) — with NO FK (see saved_jobs note). Both
+ * are nullable because a tracker entry may be an off-platform application that
+ * exists only as the snapshot columns below.
  */
 return new class extends Migration
 {
@@ -18,7 +22,8 @@ return new class extends Migration
         Schema::create('applications_tracker', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->unsignedBigInteger('job_id')->nullable(); // no FK — see saved_jobs note
+            $table->string('job_source')->nullable();          // listing | post | null (off-platform)
+            $table->unsignedBigInteger('job_id')->nullable();  // no FK — see saved_jobs note
             $table->string('hub')->nullable();
             $table->string('status')->default(ApplicationStatus::Saved->value);
 

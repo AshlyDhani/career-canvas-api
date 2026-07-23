@@ -18,6 +18,7 @@ class ApplicationTrackerResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'job_source' => $this->job_source?->value,
             'job_id' => $this->job_id,
             'hub' => $this->hub,
             'status' => $this->status->value,

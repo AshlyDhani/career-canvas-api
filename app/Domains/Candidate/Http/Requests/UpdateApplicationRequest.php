@@ -4,6 +4,7 @@ namespace App\Domains\Candidate\Http\Requests;
 
 use App\Domains\Candidate\Enums\ApplicationStatus;
 use App\Domains\Candidate\Enums\Hub;
+use App\Domains\Candidate\Enums\JobSource;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,8 @@ class UpdateApplicationRequest extends FormRequest
     {
         return [
             'status' => ['sometimes', Rule::in(ApplicationStatus::values())],
+            'job_source' => ['sometimes', 'nullable', Rule::in(JobSource::values())],
+            'job_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'hub' => ['sometimes', 'nullable', Rule::in(Hub::values())],
             'job_title' => ['sometimes', 'string', 'max:255'],
             'company_name' => ['sometimes', 'nullable', 'string', 'max:255'],

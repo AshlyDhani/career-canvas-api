@@ -3,6 +3,7 @@
 namespace App\Domains\Candidate\Models;
 
 use App\Domains\Candidate\Enums\ApplicationStatus;
+use App\Domains\Candidate\Enums\JobSource;
 use App\Models\User;
 use Database\Factories\ApplicationTrackerFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -23,6 +24,7 @@ class ApplicationTracker extends Model
 
     protected $fillable = [
         'user_id',
+        'job_source',
         'job_id',
         'hub',
         'status',
@@ -41,6 +43,7 @@ class ApplicationTracker extends Model
     {
         return [
             'status' => ApplicationStatus::class,
+            'job_source' => JobSource::class,
             'job_id' => 'integer',
             'applied_at' => 'datetime',
         ];

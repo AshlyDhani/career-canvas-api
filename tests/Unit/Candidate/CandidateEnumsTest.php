@@ -3,6 +3,7 @@
 use App\Domains\Candidate\Enums\ApplicationStatus;
 use App\Domains\Candidate\Enums\CvVisibility;
 use App\Domains\Candidate\Enums\Hub;
+use App\Domains\Candidate\Enums\JobSource;
 
 it('exposes the full application pipeline in order', function () {
     expect(ApplicationStatus::values())
@@ -24,4 +25,9 @@ it('only reveals identity for a visible CV', function () {
 
 it('mirrors exactly the three fixed hubs', function () {
     expect(Hub::values())->toEqualCanonicalizing(['zimbabwe', 'cruise-ship', 'remote']);
+});
+
+it('references both aggregated listings and direct posts', function () {
+    // listing → job_listings (Stream A), post → job_posts (Stream C).
+    expect(JobSource::values())->toEqualCanonicalizing(['listing', 'post']);
 });

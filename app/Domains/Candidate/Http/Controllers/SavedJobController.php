@@ -2,6 +2,7 @@
 
 namespace App\Domains\Candidate\Http\Controllers;
 
+use App\Domains\Candidate\Enums\JobSource;
 use App\Domains\Candidate\Http\Requests\StoreSavedJobRequest;
 use App\Domains\Candidate\Http\Resources\SavedJobResource;
 use App\Domains\Candidate\Models\SavedJob;
@@ -23,6 +24,7 @@ class SavedJobController extends Controller
         $saved = SavedJob::query()
             ->where('user_id', $request->user()->id)
             ->when($request->query('hub'), fn ($q, $hub) => $q->where('hub', $hub))
+            ->when($request->query('job_source'), fn ($q, $source) => $q->where('job_source', $source))
             ->latest()
             ->get();
 
@@ -30,14 +32,19 @@ class SavedJobController extends Controller
     }
 
     /**
-     * POST /api/candidate/saved-jobs — idempotent per (user, job).
+     * POST /api/candidate/saved-jobs — idempotent per (user, source, job).
      */
     public function store(StoreSavedJobRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $source = $data['job_source'] ?? JobSource::Listing->value;
 
         $saved = SavedJob::updateOrCreate(
-            ['user_id' => $request->user()->id, 'job_id' => $data['job_id']],
+            [
+                'user_id' => $request->user()->id,
+                'job_source' => $source,
+                'job_id' => $data['job_id'],
+            ],
             [
                 'hub' => $data['hub'],
                 'job_title' => $data['job_title'] ?? null,

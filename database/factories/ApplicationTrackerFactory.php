@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Domains\Candidate\Enums\ApplicationStatus;
 use App\Domains\Candidate\Enums\Hub;
+use App\Domains\Candidate\Enums\JobSource;
 use App\Domains\Candidate\Models\ApplicationTracker;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,6 +23,7 @@ class ApplicationTrackerFactory extends Factory
     {
         return [
             'user_id' => User::factory()->candidate(),
+            'job_source' => JobSource::Listing->value,
             'job_id' => fake()->numberBetween(1, 100000),
             'hub' => fake()->randomElement(Hub::values()),
             'status' => ApplicationStatus::Saved->value,
