@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>VacancyMail Zimbabwe</title>
+    <link>https://vacancymail.co.zw</link>
+    <description>Latest jobs in Zimbabwe</description>
+    <language>en-US</language>
+    <item>
+      <title>Senior Software Engineer at DPO Group</title>
+      <link>https://vacancymail.co.zw/jobs/senior-software-engineer-dpo</link>
+      <guid isPermaLink="true">https://vacancymail.co.zw/jobs/senior-software-engineer-dpo</guid>
+      <pubDate>Mon, 21 Jul 2026 09:00:00 +0000</pubDate>
+      <category>Technology</category>
+      <description><![CDATA[<p>DPO Group is hiring a Senior Software Engineer in Harare. Strong PHP and Postgres skills required.</p>]]></description>
+    </item>
+    <item>
+      <title>Financial Analyst at Old Mutual Zimbabwe</title>
+      <link>https://vacancymail.co.zw/jobs/financial-analyst-old-mutual</link>
+      <guid isPermaLink="true">https://vacancymail.co.zw/jobs/financial-analyst-old-mutual</guid>
+      <pubDate>Sun, 20 Jul 2026 14:30:00 +0000</pubDate>
+      <category>Finance</category>
+      <description><![CDATA[<p>Old Mutual seeks a Financial Analyst in Harare. Competitive package.</p>]]></description>
+    </item>
+    <item>
+      <title>Registered Nurse at Baines Clinic</title>
+      <link>https://vacancymail.co.zw/jobs/registered-nurse-baines</link>
+      <guid isPermaLink="true">https://vacancymail.co.zw/jobs/registered-nurse-baines</guid>
+      <pubDate>Sat, 19 Jul 2026 08:15:00 +0000</pubDate>
+      <category>Healthcare</category>
+      <description><![CDATA[<p>Baines Clinic is recruiting a Registered Nurse in Harare.</p>]]></description>
+    </item>
+    <item>
+      <title>Financial Analyst at Old Mutual Zimbabwe</title>
+      <link>https://vacancymail.co.zw/jobs/financial-analyst-old-mutual-repost</link>
+      <guid isPermaLink="true">https://vacancymail.co.zw/jobs/financial-analyst-old-mutual-repost</guid>
+      <pubDate>Sun, 20 Jul 2026 15:00:00 +0000</pubDate>
+      <category>Finance</category>
+      <description><![CDATA[<p>Duplicate re-post of the Old Mutual Financial Analyst role (same title+company+location).</p>]]></description>
+    </item>
+  </channel>
+</rss>

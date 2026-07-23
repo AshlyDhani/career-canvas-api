@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Domains\Aggregation\Services;
+
+use App\Domains\Aggregation\Models\Source;
+use App\Domains\Aggregation\Support\NormalizedListing;
+use App\Domains\Jobs\Enums\JobStatus;
+use App\Domains\Jobs\Enums\WorkMode;
+use App\Domains\Jobs\Models\Category;
+use App\Domains\Jobs\Models\Company;
+use App\Domains\Jobs\Models\Hub;
+use App\Domains\Jobs\Models\Job;
+use App\Domains\Jobs\Models\Location;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * The single integration seam between Stream A2 (Aggregation) and Stream A
+ * (Jobs core). ALL writes into `job_listings` funnel through here.
+ *
+ * Stream A owns the `job_listings` table and the `Job` model; A2 must not alter
+ * either (docs/BACKEND_PLAN.md §3, §5). A shipped no dedicated ingest service,
+ * so this class treats A's PUBLIC model API as the contract: the model's
+ * `$fillable`, its hub/company/category/location relations, and
+ * `refreshSearchDocument()`. If Stream A later publishes a formal ingestion
+ * service/contract, swap the body of upsert() to call it — nothing else in A2
+ * touches `job_listings`.
+ *
+ * Dedup & write-confinement: the promoted slug carries an `-agg-<fp>` suffix
+ * derived from the title+company+location fingerprint. That guarantees two
+ * properties at once — identical listings seen across sources collapse onto one
+ * row (dedup), and A2 can NEVER overwrite a Direct/employer-posted listing,
+ * because those slugs never carry the suffix. A2 only ever creates or updates
+ * rows it created.
+ */
+class JobIngestionService
+{
+    /**
+     * Create or update a job_listing from a normalized item + its source.
+     *
+     * @return array{job: Job, created: bool}
+     */
+    public function upsert(Source $source, NormalizedListing $listing): array
+    {
+        $hub = $this->resolveHub($source->hub_slug);
+        $company = $this->resolveCompany($listing->company);
+        $category = $this->resolveCategory($listing->category);
+        $location = $this->resolveLocation($listing->location);
+
+        $fingerprint = $listing->fingerprint();
+        $slug = $this->slugFor($listing, $fingerprint);
+        $publishedAt = $listing->publishedAt ?? Carbon::now();
+
+        $existing = Job::where('slug', $slug)->first();
+        $created = $existing === null;
+
+        $job = Job::updateOrCreate(
+            ['slug' => $slug],
+            [
+                'hub_id' => $hub->id,
+                'company_id' => $company?->id,
+                'category_id' => $category?->id,
+                'location_id' => $location?->id,
+                'title' => $listing->title,
+                'description' => $listing->description,
+                'location_label' => $listing->location,
+                'is_remote' => $source->hub_slug === 'remote',
+                'employment_type' => $listing->employmentType,
+                'work_mode' => $source->hub_slug === 'remote' ? WorkMode::Remote->value : WorkMode::OnSite->value,
+                'salary_display' => $listing->salaryDisplay,
+                'salary_currency' => $source->default_currency,
+                'salary_is_competitive' => $listing->salaryDisplay === null,
+                // Source attribution (Module 10) — the columns Stream A reserved for A2.
+                'source_name' => $source->name,
+                'source_url' => $listing->url,
+                'apply_url' => $listing->applyUrl ?? $listing->url,
+                'status' => JobStatus::Published->value,
+                'published_at' => $publishedAt,
+                'deadline_at' => $listing->deadlineAt ?? (clone $publishedAt)->addDays(30),
+            ],
+        );
+
+        // Rebuild the denormalized search haystack via A's own model method.
+        $job->refreshSearchDocument();
+
+        return ['job' => $job, 'created' => $created];
+    }
+
+    private function resolveHub(string $hubSlug): Hub
+    {
+        return Hub::firstOrCreate(
+            ['slug' => $hubSlug],
+            ['name' => Str::headline($hubSlug)],
+        );
+    }
+
+    private function resolveCompany(?string $name): ?Company
+    {
+        $name = trim((string) $name);
+
+        if ($name === '') {
+            return null;
+        }
+
+        return Company::firstOrCreate(
+            ['slug' => Str::slug($name)],
+            [
+                'name' => $name,
+                'logo' => Str::upper(Str::substr($name, 0, 2)),
+            ],
+        );
+    }
+
+    private function resolveCategory(?string $name): ?Category
+    {
+        $name = trim((string) $name);
+
+        if ($name === '') {
+            return null;
+        }
+
+        return Category::firstOrCreate(
+            ['slug' => Str::slug($name)],
+            ['name' => $name],
+        );
+    }
+
+    private function resolveLocation(?string $label): ?Location
+    {
+        $city = trim(explode(',', (string) $label)[0]);
+
+        if ($city === '' || strcasecmp($city, 'Remote') === 0 || strcasecmp($city, 'At sea') === 0) {
+            return null;
+        }
+
+        return Location::firstOrCreate(
+            ['slug' => Str::slug($city)],
+            ['name' => $city, 'country' => 'Zimbabwe'],
+        );
+    }
+
+    /**
+     * Deterministic, dedup-stable, write-confined slug. The `-agg-` marker + a
+     * short fingerprint hash keep aggregated slugs distinct from Stream A/C's
+     * human slugs while collapsing identical cross-source listings onto one row.
+     */
+    private function slugFor(NormalizedListing $listing, string $fingerprint): string
+    {
+        $base = Str::slug($listing->title.'-'.(string) $listing->company);
+        $base = trim($base, '-') ?: 'listing';
+
+        return $base.'-agg-'.substr($fingerprint, 0, 10);
+    }
+}
