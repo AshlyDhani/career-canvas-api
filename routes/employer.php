@@ -2,6 +2,7 @@
 
 use App\Domains\Employer\Http\Controllers\ApplicationController;
 use App\Domains\Employer\Http\Controllers\ApplicationNoteController;
+use App\Domains\Employer\Http\Controllers\CandidateSearchController;
 use App\Domains\Employer\Http\Controllers\ContactUnlockController;
 use App\Domains\Employer\Http\Controllers\EmbedController;
 use App\Domains\Employer\Http\Controllers\EmbedTokenController;
@@ -58,6 +59,10 @@ Route::middleware(['auth:sanctum', EnsureRole::class.':employer'])->prefix('empl
     Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('employer.applications.show');
     Route::patch('applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('employer.applications.status');
     Route::post('applications/{application}/notes', [ApplicationNoteController::class, 'store'])->name('employer.applications.notes.store');
+
+    // Candidate browse/search (C-FU-1) — masked talent pool, consent-gated.
+    // Discovery step that precedes a contact-unlock request. No contact PII.
+    Route::get('candidates', [CandidateSearchController::class, 'index'])->name('employer.candidates.index');
 
     // Contact-unlock (consent) — employer side (outgoing requests)
     Route::get('contact-unlocks', [ContactUnlockController::class, 'index'])->name('employer.unlocks.index');

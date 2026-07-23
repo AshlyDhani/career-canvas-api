@@ -83,7 +83,45 @@ Pipeline: `new → reviewed → shortlisted → rejected → hired`.
 | `GET` | `/api/candidate/contact-unlocks` | Unlock requests awaiting this candidate. |
 | `POST` | `/api/candidate/contact-unlocks/{contactUnlockRequest}/respond` | `{ "decision": "accept" \| "decline" }`. |
 
-## 5. Contact unlock — the consent gate
+## 5. Candidate browse / search — discovery before unlock (employer)
+
+The discovery step that precedes a contact-unlock (C-FU-1). Powers Session F's
+`/talent` page.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/employer/candidates` | Browse/search the **consenting** talent pool. Returns the **masked** candidate resource — no contact PII, no real name. |
+
+**Consent + visibility (server-enforced):**
+
+- A candidate appears **only** if they have published at least one CV with
+  visibility `visible` or `anonymous`. Candidates with only `hidden` CVs, or no CV
+  at all, are never listed — publishing a listable CV **is** the "open to
+  employers" opt-in.
+- Results are **always masked**: an anonymous `ref` handle (e.g. `ZW-1042`), never
+  the real name, and there is **no `contact` key**. Contact is revealed only
+  through the §6 accepted-unlock flow. Each row carries `candidate_user_id`, the
+  handle you feed to `POST /api/employer/contact-unlocks`.
+- `visibility` (the candidate's most permissive listable CV) and `identity_visible`
+  (`true` only for `visible`) are returned so the UI can badge the row.
+
+**Filters** (all optional, combine with AND; case-insensitive substring where noted):
+
+| Param | Matches |
+|---|---|
+| `profession` | `category` **or** `headline` (substring) |
+| `location` | `location` (substring) |
+| `education` | `education` (substring) |
+| `availability` | `availability` (exact) |
+| `q` | `headline` **or** `summary` (substring) |
+| `skills` | every listed skill present — `skills=php,laravel` or `skills[]=php` |
+| `experience_min` / `experience_max` | `years_experience` range |
+| `visibility` | narrow to `visible` **or** `anonymous` (never `hidden`) |
+| `per_page` | page size, max 50 (default 15) |
+
+Paginated via the standard `meta.pagination` envelope.
+
+## 6. Contact unlock — the consent gate
 
 **Employers never auto-receive candidate contact info (server-enforced).**
 
@@ -98,7 +136,7 @@ employer↔candidate pair).
 
 ---
 
-## 6. §5.1 Embed Widget API
+## 7. §5.1 Embed Widget API
 
 Employers list jobs here and drop a snippet on their own site to render their
 live jobs. Every free embed shows a "Powered by" backlink → SEO fuel.
