@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Domains\Jobs\Http\Resources;
+
+use App\Domains\Jobs\Enums\HubSlug;
+use App\Domains\Jobs\Models\Job;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Full listing shape for the detail page (/api/jobs/{slug}). Includes everything
+ * JobListResource carries plus description, structured salary, source
+ * attribution, eligibility labels, dates, and hub-specific cruise/remote blocks.
+ * snake_case per docs/API.md.
+ *
+ * @mixin Job
+ */
+class JobResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'slug' => $this->slug,
+            'title' => $this->title,
+            'description' => $this->description,
+
+            'hub' => $this->whenLoaded('hub', fn () => [
+                'slug' => $this->hub->slug,
+                'name' => $this->hub->name,
+            ]),
+            'company' => $this->whenLoaded('company', fn () => $this->company ? [
+                'slug' => $this->company->slug,
+                'name' => $this->company->name,
+                'logo' => $this->company->logo,
+                'logo_bg' => $this->company->logo_bg,
+                'logo_fg' => $this->company->logo_fg,
+                'logo_bordered' => (bool) $this->company->logo_bordered,
+                'industry' => $this->company->industry,
+                'website' => $this->company->website,
+            ] : null),
+            'category' => $this->whenLoaded('category', fn () => $this->category ? [
+                'slug' => $this->category->slug,
+                'name' => $this->category->name,
+            ] : null),
+            'location' => $this->whenLoaded('location', fn () => $this->location ? [
+                'slug' => $this->location->slug,
+                'name' => $this->location->name,
+                'province' => $this->location->province,
+                'country' => $this->location->country,
+            ] : null),
+
+            'location_label' => $this->location_label,
+            'is_remote' => (bool) $this->is_remote,
+            'employment_type' => $this->employment_type,
+            'experience_level' => $this->experience_level,
+            'work_mode' => $this->work_mode,
+
+            'salary' => [
+                'display' => $this->salary_display,
+                'min' => $this->salary_min,
+                'max' => $this->salary_max,
+                'currency' => $this->salary_currency,
+                'period' => $this->salary_period,
+                'is_competitive' => (bool) $this->salary_is_competitive,
+            ],
+
+            'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('label')->values()),
+            'eligibility_labels' => $this->whenLoaded('eligibilityLabels', fn () => $this->eligibilityLabels
+                ->map(fn ($l) => ['label' => $l->label, 'code' => $l->code])
+                ->values()),
+
+            'source' => [
+                'name' => $this->source_name,
+                'url' => $this->source_url,
+            ],
+            'apply_url' => $this->apply_url,
+
+            'status' => $this->status?->value,
+            'is_featured' => (bool) $this->is_featured,
+            'published_at' => $this->published_at?->toISOString(),
+            'deadline_at' => $this->deadline_at?->toISOString(),
+            'posted' => $this->published_at?->diffForHumans(['short' => true]),
+
+            // Hub-specific blocks — only where they apply.
+            'cruise' => $this->when(
+                $this->relationLoaded('hub') && $this->hub?->slug === HubSlug::CruiseShip->value,
+                fn () => [
+                    'line' => $this->cruise_line,
+                    'contract_duration' => $this->cruise_contract_duration,
+                    'certifications' => $this->cruise_certifications ?? [],
+                    'zw_eligible' => $this->cruise_zw_eligible,
+                ],
+            ),
+            'remote' => $this->when(
+                $this->relationLoaded('hub') && $this->hub?->slug === HubSlug::Remote->value,
+                fn () => [
+                    'eligibility_label' => $this->remote_eligibility_label,
+                    'time_zone' => $this->remote_time_zone,
+                    'salary_currency' => $this->remote_salary_currency,
+                ],
+            ),
+
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
+        ];
+    }
+}
