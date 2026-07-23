@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Domains\Aggregation\Scrapers;
+
+use App\Domains\Aggregation\Models\Source;
+use App\Domains\Aggregation\Support\NormalizedListing;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Generic RSS/Atom scraper (SimpleXML — a core PHP extension, so no new composer
+ * dependency and no headless browser; fits the VPS/Windows setup). Handles the
+ * bulk of Zimbabwe job boards, which publish WordPress-style RSS feeds.
+ *
+ * Per-source shaping via `sources.config`:
+ *   - company            fixed company for single-employer sources (e.g. IPC Consultants)
+ *   - company_separator  split "Title <sep> Company" out of the item title (e.g. " at ", " – ")
+ *   - location           fixed location label when the feed omits one
+ *   - default_category   category to apply when the feed has no <category>
+ */
+class RssSourceScraper implements SourceScraper
+{
+    /** Identifies our crawler to sites (robots/ToS good citizenship). */
+    public const USER_AGENT = 'CareerCanvasBot/1.0 (+https://careercanvas.co.zw/aggregation; jobs aggregator)';
+
+    public function fetch(Source $source): array
+    {
+        if (empty($source->feed_url)) {
+            throw new RuntimeException("Source [{$source->slug}] has no feed_url.");
+        }
+
+        $body = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+            ->timeout(20)
+            ->retry(2, 500)
+            ->get($source->feed_url)
+            ->throw()
+            ->body();
+
+        return $this->parse($body, (array) $source->config);
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array<int, NormalizedListing>
+     */
+    public function parse(string $body, array $config = []): array
+    {
+        $previous = libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($body);
+        libxml_use_internal_errors($previous);
+
+        if ($xml === false) {
+            throw new RuntimeException('Failed to parse RSS feed: malformed XML.');
+        }
+
+        // RSS 2.0 (<rss><channel><item>) or Atom (<feed><entry>).
+        $items = $xml->channel->item ?? $xml->entry ?? [];
+
+        $listings = [];
+        foreach ($items as $item) {
+            $listing = $this->mapItem($item, $config);
+            if ($listing !== null) {
+                $listings[] = $listing;
+            }
+        }
+
+        return $listings;
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    private function mapItem(\SimpleXMLElement $item, array $config): ?NormalizedListing
+    {
+        $title = trim((string) ($item->title ?? ''));
+
+        if ($title === '') {
+            return null;
+        }
+
+        $company = $config['company'] ?? null;
+
+        // Split "Title <sep> Company" when configured and present.
+        if (! empty($config['company_separator']) && str_contains($title, (string) $config['company_separator'])) {
+            [$title, $company] = array_map('trim', explode((string) $config['company_separator'], $title, 2));
+        }
+
+        $link = $this->link($item);
+        $description = trim(strip_tags((string) ($item->description ?? $item->summary ?? '')));
+        $category = trim((string) ($item->category ?? '')) ?: ($config['default_category'] ?? null);
+        $pubDate = $this->date((string) ($item->pubDate ?? $item->published ?? $item->updated ?? ''));
+        $externalId = trim((string) ($item->guid ?? $item->id ?? $link ?? ''));
+
+        return new NormalizedListing(
+            title: $title,
+            company: $company !== null ? trim((string) $company) : null,
+            location: isset($config['location']) ? (string) $config['location'] : null,
+            url: $link,
+            applyUrl: $link,
+            description: $description !== '' ? $description : null,
+            category: $category !== null ? (string) $category : null,
+            employmentType: null,
+            salaryDisplay: null,
+            publishedAt: $pubDate,
+            deadlineAt: null,
+            externalId: $externalId !== '' ? $externalId : null,
+            raw: $this->rawArray($item),
+        );
+    }
+
+    private function link(\SimpleXMLElement $item): ?string
+    {
+        // RSS: <link>text</link>. Atom: <link href="..."/>.
+        $link = trim((string) $item->link);
+
+        if ($link === '' && isset($item->link['href'])) {
+            $link = trim((string) $item->link['href']);
+        }
+
+        return $link !== '' ? $link : null;
+    }
+
+    private function date(string $value): ?Carbon
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rawArray(\SimpleXMLElement $item): array
+    {
+        $decoded = json_decode((string) json_encode($item), true);
+
+        return is_array($decoded) ? $decoded : ['title' => (string) $item->title];
+    }
+}

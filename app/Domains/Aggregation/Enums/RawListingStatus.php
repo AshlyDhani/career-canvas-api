@@ -1,0 +1,12 @@
+<?php
+
+namespace App\Domains\Aggregation\Enums;
+
+/** Staging status of a fetched item (`raw_listings.status`). */
+enum RawListingStatus: string
+{
+    case Pending = 'pending';       // fetched, not yet promoted
+    case Promoted = 'promoted';     // written into job_listings
+    case Duplicate = 'duplicate';   // fingerprint already promoted this run
+    case Ignored = 'ignored';       // filtered out (missing required fields, etc.)
+}

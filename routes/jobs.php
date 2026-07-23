@@ -1,5 +1,7 @@
 <?php
 
+use App\Domains\Aggregation\Http\Controllers\SourceController;
+use App\Domains\Aggregation\Http\Middleware\EnsureAdmin;
 use App\Domains\Jobs\Http\Controllers\CategoryController;
 use App\Domains\Jobs\Http\Controllers\CompanyController;
 use App\Domains\Jobs\Http\Controllers\HubController;
@@ -31,3 +33,19 @@ Route::get('categories', [CategoryController::class, 'index']);
 Route::get('locations', [LocationController::class, 'index']);
 Route::get('companies', [CompanyController::class, 'index']);
 Route::get('companies/{company}', [CompanyController::class, 'show']);
+
+/*
+|--------------------------------------------------------------------------
+| Stream A2 — Aggregation (source management)
+|--------------------------------------------------------------------------
+| Admin-only observability + manual scrape trigger for the ingest pipeline.
+| Per docs/BACKEND_PLAN.md §5, A2 adds its minimal admin/source endpoints here
+| rather than owning a new route file. Controllers/middleware live entirely in
+| app/Domains/Aggregation. See docs/AGGREGATION.md.
+*/
+Route::middleware(['auth:sanctum', EnsureAdmin::class])->prefix('aggregation')->group(function () {
+    Route::get('sources', [SourceController::class, 'index']);
+    Route::get('sources/{source}', [SourceController::class, 'show']);
+    Route::get('sources/{source}/runs', [SourceController::class, 'runs']);
+    Route::post('sources/{source}/scrape', [SourceController::class, 'scrape']);
+});
