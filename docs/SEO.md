@@ -76,17 +76,22 @@ SEO never touches Stream A's tables. It depends on the
 `SeoJob` / `SeoFacet` DTOs. Two implementations ship:
 
 - **`EloquentJobDataSource`** (bound by default in `routes/seo.php`) — read-only
-  query-builder projection over A's `jobs`/`companies`. Fully **guarded**: it
-  stays dormant (returns empty, never 500s) until a `jobs` table **with a `slug`
-  column** exists — which also distinguishes A's listings table from Laravel's
-  built-in queue `jobs` table.
+  query-builder projection over A's `job_listings`/`companies`. Fully **guarded**:
+  it stays dormant (returns empty, never 500s) until the `job_listings` table
+  exists. (Stream A's business listings table is `job_listings`, **not** `jobs` —
+  the Foundation's DB queue driver already owns `jobs`; streams never collide on a
+  table name, §3.)
 - **`ArrayJobDataSource`** — in-memory fixture used by tests/demos.
 
 **When Stream A lands**, A can either rely on the guarded reader (if its schema
 matches `SeoJob::fromArray()` — see the DTO for accepted column names) or bind
-its own `JobDataSource` implementation. No SEO code changes either way.
+its own `JobDataSource` implementation. No SEO code changes either way. Note that
+eligibility labels and tags live in A's `job_eligibility_labels` / `job_tags`
+tables; the reader picks them up only if denormalised onto the listings row —
+otherwise JSON-LD falls back to the hub's default eligibility. For full fidelity,
+A binding its own source (joining those tables) is the preferred path.
 
-Expected `jobs` columns (best-effort; all optional except `slug`, `title`):
+Expected `job_listings` columns (best-effort; all optional except `slug`, `title`):
 `slug, title, description, hub, published_at, deadline_at|expires_at|valid_through,
 employment_type|type, is_remote, location, location_region, eligibility_labels,
 category, salary_currency, salary_min, salary_max, salary_unit, status, expired_at`

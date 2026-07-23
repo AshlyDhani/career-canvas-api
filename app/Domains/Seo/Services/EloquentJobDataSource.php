@@ -14,21 +14,28 @@ use Illuminate\Support\Facades\Schema;
  *
  * PARALLEL-SAFETY: this NEVER creates, alters or writes A's tables, and never
  * imports A's Eloquent models (which don't exist until A lands). It reads via
- * the query builder and is fully guarded — if `jobs` is absent, every method
- * returns empty, so the whole SEO surface stays green before A merges. Column
- * names track the documented schema (BACKEND_PLAN §5); unknown columns degrade
- * to null rather than throwing. When A lands, A may keep this reader or bind its
- * own JobDataSource — no SEO code changes.
+ * the query builder and is fully guarded — if the listings table is absent,
+ * every method returns empty, so the whole SEO surface stays green before A
+ * merges. Column names track the documented schema (BACKEND_PLAN §5); unknown
+ * columns degrade to null rather than throwing.
+ *
+ * Stream A's business listings table is `job_listings` (NOT `jobs` — the
+ * Foundation's DB queue driver already owns `jobs`; streams never collide on a
+ * table name, §3). When A lands, A may keep this reader or bind its own
+ * JobDataSource implementation — no SEO code changes either way.
  */
 final class EloquentJobDataSource implements JobDataSource
 {
+    /** Stream A's business listings table (its `Job` model → `job_listings`). */
+    private const TABLE = 'job_listings';
+
     public function find(string $slug): ?SeoJob
     {
-        if (! $this->available()) {
+        if (! $this->available() || ! Schema::hasColumn(self::TABLE, 'slug')) {
             return null;
         }
 
-        $row = DB::table('jobs')->where('slug', $slug)->first();
+        $row = DB::table(self::TABLE)->where('slug', $slug)->first();
 
         return $row ? $this->map($row) : null;
     }
@@ -40,7 +47,7 @@ final class EloquentJobDataSource implements JobDataSource
         }
 
         $rows = $this->liveQuery()
-            ->where('jobs.hub', $hub)
+            ->where(self::TABLE.'.hub', $hub)
             ->limit($limit)
             ->get();
 
@@ -80,30 +87,30 @@ final class EloquentJobDataSource implements JobDataSource
      */
     private function liveQuery(): Builder
     {
-        $q = DB::table('jobs');
+        $q = DB::table(self::TABLE);
 
-        if (Schema::hasColumn('jobs', 'expired_at')) {
-            $q->whereNull('jobs.expired_at');
+        if (Schema::hasColumn(self::TABLE, 'expired_at')) {
+            $q->whereNull(self::TABLE.'.expired_at');
         }
-        if (Schema::hasColumn('jobs', 'status')) {
-            $q->whereIn('jobs.status', ['published', 'live', 'active']);
+        if (Schema::hasColumn(self::TABLE, 'status')) {
+            $q->whereIn(self::TABLE.'.status', ['published', 'live', 'active']);
         }
         foreach (['deadline_at', 'expires_at', 'valid_through'] as $col) {
-            if (Schema::hasColumn('jobs', $col)) {
-                $q->where(fn ($w) => $w->whereNull("jobs.{$col}")->orWhere("jobs.{$col}", '>=', now()));
+            if (Schema::hasColumn(self::TABLE, $col)) {
+                $q->where(fn ($w) => $w->whereNull(self::TABLE.".{$col}")->orWhere(self::TABLE.".{$col}", '>=', now()));
 
                 break;
             }
         }
 
         $orderCol = collect(['published_at', 'created_at'])
-            ->first(fn (string $c): bool => Schema::hasColumn('jobs', $c)) ?? 'id';
+            ->first(fn (string $c): bool => Schema::hasColumn(self::TABLE, $c)) ?? 'id';
 
-        return $q->orderByDesc("jobs.{$orderCol}");
+        return $q->orderByDesc(self::TABLE.".{$orderCol}");
     }
 
     /**
-     * Map a raw `jobs` row (+ resolved company) into the SEO DTO. Reads through
+     * Map a raw listings row (+ resolved company) into the SEO DTO. Reads through
      * fromArray so column-name flexibility lives in one place.
      */
     private function map(object $row): SeoJob
@@ -172,15 +179,13 @@ final class EloquentJobDataSource implements JobDataSource
     }
 
     /**
-     * True only when Stream A's LISTINGS table exists — distinct from Laravel's
-     * built-in queue `jobs` table, which is also present. We disambiguate on a
-     * `slug` column (a listing marker the queue table never has), so this reader
-     * stays dormant and crash-free until A's real schema lands. Cached per request.
+     * True only when Stream A's listings table exists. Cached per request so the
+     * reader stays dormant (and crash-free) until A merges.
      */
     private function available(): bool
     {
         static $has = null;
 
-        return $has ??= Schema::hasTable('jobs') && Schema::hasColumn('jobs', 'slug');
+        return $has ??= Schema::hasTable(self::TABLE);
     }
 }

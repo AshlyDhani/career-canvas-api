@@ -5,9 +5,9 @@ use App\Domains\Seo\Services\EloquentJobDataSource;
 
 /**
  * Parallel-safety guard: with NO fake bound, the real EloquentJobDataSource is
- * resolved. Stream A's listings table doesn't exist yet, and Laravel's built-in
- * queue table is ALSO named `jobs` (without a `slug` column). The reader must
- * disambiguate and stay dormant — degrading to empty, never 500-ing.
+ * resolved. Stream A's listings table (`job_listings`) doesn't exist yet — and
+ * Laravel's built-in queue `jobs` table, which DOES exist, must not be mistaken
+ * for it. The reader stays dormant — degrading to empty, never 500-ing.
  */
 it('resolves the guarded Eloquent reader by default', function () {
     expect($this->app->make(JobDataSource::class))->toBeInstanceOf(EloquentJobDataSource::class);
