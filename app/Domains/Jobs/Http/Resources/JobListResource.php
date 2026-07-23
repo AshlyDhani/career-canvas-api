@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Domains\Jobs\Http\Resources;
+
+use App\Domains\Jobs\Models\Job;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Compact listing shape for cards/grids. Deliberately close to the frontend
+ * `FeaturedJob` type (src/lib/site-data.ts) in snake_case so jobs.tsx /
+ * index.tsx can drop their mock arrays. See docs/API.md for conventions.
+ *
+ * @mixin Job
+ */
+class JobListResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'slug' => $this->slug,
+            'title' => $this->title,
+            'hub' => $this->whenLoaded('hub', fn () => $this->hub->slug),
+            'company' => $this->whenLoaded('company', fn () => $this->company?->name),
+            'logo' => $this->whenLoaded('company', fn () => $this->company?->logo),
+            'logo_bg' => $this->whenLoaded('company', fn () => $this->company?->logo_bg),
+            'logo_fg' => $this->whenLoaded('company', fn () => $this->company?->logo_fg),
+            'logo_bordered' => $this->whenLoaded('company', fn () => (bool) $this->company?->logo_bordered),
+            'category' => $this->whenLoaded('category', fn () => $this->category?->name),
+            'location' => $this->location_label,
+            'remote' => (bool) $this->is_remote,
+            'type' => $this->employment_type,
+            'level' => $this->experience_level,
+            'work_mode' => $this->work_mode,
+            'salary' => $this->salary_display,
+            'competitive' => (bool) $this->salary_is_competitive,
+            'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('label')->values()),
+            'featured' => (bool) $this->is_featured,
+            'posted' => $this->published_at?->diffForHumans(['short' => true]),
+            'published_at' => $this->published_at?->toISOString(),
+            'deadline_at' => $this->deadline_at?->toISOString(),
+        ];
+    }
+}
