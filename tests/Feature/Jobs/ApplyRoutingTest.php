@@ -165,3 +165,26 @@ function liveJobPost(array $attributes = []): JobPost
         ...$attributes,
     ]);
 }
+
+it('keeps screening answers keyed by question id all the way to the employer', function () {
+    $post = liveJobPost();
+
+    $question = ScreeningQuestion::create([
+        'job_post_id' => $post->id,
+        'question' => 'Do you hold a valid licence?',
+        'type' => 'boolean',
+        'is_required' => true,
+        'position' => 0,
+    ]);
+
+    Sanctum::actingAs(User::factory()->candidate()->create());
+
+    // The employer cannot act on an answer they cannot attribute, so the id
+    // must survive both the write and the read.
+    $this->postJson("/api/job-posts/{$post->id}/apply", [
+        'answers' => [$question->id => true],
+    ])->assertCreated()
+        ->assertJsonPath("data.answers.{$question->id}", true);
+
+    expect($post->applications()->first()->answers)->toBe([$question->id => true]);
+});

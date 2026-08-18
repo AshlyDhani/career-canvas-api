@@ -28,7 +28,10 @@ class ApplicationResource extends JsonResource
             'job_post_id' => $this->job_post_id,
             'status' => $this->status->value,
             'cover_letter' => $this->cover_letter,
-            'answers' => $this->answers,
+            // Keyed by screening_question id. Cast to an object: the resource's
+            // own filter() re-indexes numerically-keyed arrays, which would turn
+            // {"7": true} into [true] and lose which question was answered.
+            'answers' => $this->answers === null ? null : (object) $this->answers,
             'applied_at' => $this->applied_at?->toISOString(),
             'candidate' => [
                 'id' => $this->candidate_user_id,
