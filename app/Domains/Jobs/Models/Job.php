@@ -2,7 +2,10 @@
 
 namespace App\Domains\Jobs\Models;
 
+use App\Domains\Employer\Models\JobPost;
+use App\Domains\Jobs\Enums\ApplyMethod;
 use App\Domains\Jobs\Enums\JobStatus;
+use App\Domains\Jobs\Support\ApplicationInstructions;
 use Database\Factories\Jobs\JobFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -46,12 +49,13 @@ class Job extends Model
     }
 
     protected $fillable = [
-        'slug', 'hub_id', 'company_id', 'category_id', 'location_id',
+        'slug', 'hub_id', 'company_id', 'job_post_id', 'category_id', 'location_id',
         'title', 'description', 'location_label', 'is_remote',
         'employment_type', 'experience_level', 'work_mode',
         'salary_display', 'salary_min', 'salary_max', 'salary_currency',
         'salary_period', 'salary_is_competitive',
         'source_name', 'source_url', 'apply_url',
+        'apply_method', 'application_instructions',
         'status', 'is_featured', 'published_at', 'deadline_at',
         'cruise_line', 'cruise_contract_duration', 'cruise_certifications', 'cruise_zw_eligible',
         'remote_eligibility_label', 'remote_time_zone', 'remote_salary_currency',
@@ -69,6 +73,7 @@ class Job extends Model
             'cruise_certifications' => 'array',
             'cruise_zw_eligible' => 'boolean',
             'status' => JobStatus::class,
+            'apply_method' => ApplyMethod::class,
             'published_at' => 'datetime',
             'deadline_at' => 'datetime',
         ];
@@ -165,6 +170,51 @@ class Job extends Model
         if ($save) {
             $this->saveQuietly();
         }
+
+        return $this;
+    }
+
+    /**
+     * The direct employer post this listing was syndicated from, if it is one.
+     *
+     * Stream A otherwise stays clear of Stream C, but apply routing is the one
+     * place the two must meet: only a post carries the screening questions and
+     * the applications inbox that make an in-platform application possible.
+     *
+     * @return BelongsTo<JobPost, $this>
+     */
+    public function jobPost(): BelongsTo
+    {
+        return $this->belongsTo(JobPost::class);
+    }
+
+    /**
+     * Which route "Apply Now" should take, in precedence order: a direct post
+     * owns its own applications, then explicit instructions from the source,
+     * then a bare external link, then nothing.
+     */
+    public function resolveApplyMethod(): ApplyMethod
+    {
+        return match (true) {
+            $this->job_post_id !== null => ApplyMethod::Internal,
+            filled($this->application_instructions) => ApplyMethod::Instructions,
+            filled($this->apply_url) => ApplyMethod::External,
+            default => ApplyMethod::None,
+        };
+    }
+
+    /**
+     * Re-derive the apply routing before a write. Ingestion re-extracts the
+     * instructions from the (authoritative) source description; syndication
+     * passes false because the employer's own fields already supplied them.
+     */
+    public function syncApplyRouting(bool $extractFromDescription = true): static
+    {
+        if ($extractFromDescription) {
+            $this->application_instructions = ApplicationInstructions::extract($this->description);
+        }
+
+        $this->apply_method = $this->resolveApplyMethod();
 
         return $this;
     }

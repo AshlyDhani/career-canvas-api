@@ -79,6 +79,36 @@ class JobResource extends JsonResource
             ],
             'apply_url' => $this->apply_url,
 
+            /*
+             * How the client should handle "Apply Now". `method` decides which
+             * of the remaining keys matters:
+             *
+             *   internal     → POST /api/job-posts/{job_post_id}/apply, after
+             *                  rendering `screening_questions`
+             *   instructions → show `instructions` verbatim
+             *   external     → send the candidate to `url`
+             *   none         → nothing to offer; the client should say so
+             */
+            'apply' => [
+                'method' => ($this->apply_method ?? $this->resolveApplyMethod())->value,
+                'instructions' => $this->application_instructions,
+                'url' => $this->apply_url,
+                'job_post_id' => $this->job_post_id,
+                'screening_questions' => $this->whenLoaded(
+                    'jobPost',
+                    fn () => $this->jobPost?->screeningQuestions
+                        ->map(fn ($question) => [
+                            'id' => $question->id,
+                            'question' => $question->question,
+                            'type' => $question->type,
+                            'options' => $question->options ?? [],
+                            'is_required' => (bool) $question->is_required,
+                        ])
+                        ->values() ?? [],
+                    [],
+                ),
+            ],
+
             'status' => $this->status?->value,
             'is_featured' => (bool) $this->is_featured,
             'published_at' => $this->published_at?->toISOString(),

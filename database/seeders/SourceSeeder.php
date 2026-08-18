@@ -63,7 +63,10 @@ class SourceSeeder extends Seeder
                 'feed_url' => 'https://iharare.com/category/jobs/feed/',
                 'website_url' => 'https://iharare.com/jobs',
                 'default_currency' => 'USD',
-                'is_enabled' => true,
+                // DISABLED 2026-07-24: the category feed 404s (WP slug changed) and the
+                // only working jobs feed (https://iharare.com/tag/jobs/feed/) is dormant —
+                // last post 2020. Re-enable + fix feed_url only if their jobs vertical revives.
+                'is_enabled' => false,
                 'robots_allowed' => true,
                 'robots_notes' => 'WordPress category feed. robots.txt permits /feed/. Rate-limit to the configured frequency.',
                 'tos_notes' => 'Editorial/news + jobs. Link back to original article; do not mirror full body content.',

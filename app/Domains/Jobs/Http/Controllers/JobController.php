@@ -32,7 +32,12 @@ class JobController extends Controller
     {
         $job = Job::query()
             ->published()
-            ->with(['hub', 'company', 'category', 'location', 'tags', 'eligibilityLabels'])
+            ->with([
+                'hub', 'company', 'category', 'location', 'tags', 'eligibilityLabels',
+                // Syndicated employer posts only — carries the screening
+                // questions the in-platform application form has to render.
+                'jobPost.screeningQuestions',
+            ])
             ->where('slug', $slug)
             ->firstOrFail();
 

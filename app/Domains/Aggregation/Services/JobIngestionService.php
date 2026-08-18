@@ -80,6 +80,11 @@ class JobIngestionService
             ],
         );
 
+        // Route the Apply button. The source's "How to Apply" block is lifted
+        // into `application_instructions` so a candidate sees the email address
+        // and closing date instead of being bounced back to the source site.
+        $job->syncApplyRouting();
+
         // Rebuild the denormalized search haystack via A's own model method.
         $job->refreshSearchDocument();
 

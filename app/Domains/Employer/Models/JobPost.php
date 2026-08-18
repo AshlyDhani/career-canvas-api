@@ -3,7 +3,9 @@
 namespace App\Domains\Employer\Models;
 
 use App\Domains\Employer\Enums\JobPostStatus;
+use App\Domains\Employer\Observers\JobPostObserver;
 use Database\Factories\Employer\JobPostFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Stream C — a direct employer job post (distinct from Stream A's aggregated
  * `jobs`). Only Live posts are shown publicly (embed + public listings).
  */
+#[ObservedBy(JobPostObserver::class)]
 class JobPost extends Model
 {
     use HasFactory, SoftDeletes;
