@@ -7,6 +7,7 @@ use App\Domains\Aggregation\Models\Source;
 use App\Domains\Aggregation\Services\SourceIngestor;
 use App\Domains\Jobs\Enums\JobStatus;
 use App\Domains\Jobs\Models\Job;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -32,7 +33,10 @@ function fakeVacancyMail(): Source
         'adapter' => 'rss',
         'feed_url' => 'https://vacancymail.test/feed',
         'website_url' => 'https://vacancymail.co.zw',
-        'config' => ['company_separator' => ' at '],
+        // fetch_detail off: this suite asserts the pure feed→ingest path. The
+        // open-the-posting enrichment is covered by JobDetailFetcherTest and
+        // ScraperDetailEnrichmentTest with their own fixtures.
+        'config' => ['company_separator' => ' at ', 'fetch_detail' => false],
     ]);
 }
 
@@ -111,7 +115,7 @@ it('records a failed run and rethrows when the feed is unreachable', function ()
     ]);
 
     expect(fn () => app(SourceIngestor::class)->run($source))
-        ->toThrow(Illuminate\Http\Client\RequestException::class);
+        ->toThrow(RequestException::class);
 
     expect($source->runs()->first()->status)->toBe(RunStatus::Failed);
     expect(Job::count())->toBe(0);

@@ -6,7 +6,6 @@ use App\Domains\Aggregation\Models\Source;
 use App\Domains\Aggregation\Support\NormalizedListing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -25,6 +24,8 @@ class RssSourceScraper implements SourceScraper
     /** Identifies our crawler to sites (robots/ToS good citizenship). */
     public const USER_AGENT = 'CareerCanvasBot/1.0 (+https://careercanvas.co.zw/aggregation; jobs aggregator)';
 
+    public function __construct(private readonly JobDetailFetcher $details) {}
+
     public function fetch(Source $source): array
     {
         if (empty($source->feed_url)) {
@@ -38,7 +39,12 @@ class RssSourceScraper implements SourceScraper
             ->throw()
             ->body();
 
-        return $this->parse($body, (array) $source->config);
+        // Each feed item carries only a snippet; open the actual posting and pull
+        // the full job data (unless the source disables it via config.fetch_detail).
+        return array_map(
+            fn (NormalizedListing $listing) => $this->details->enrich($source, $listing),
+            $this->parse($body, (array) $source->config),
+        );
     }
 
     /**

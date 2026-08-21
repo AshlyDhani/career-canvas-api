@@ -18,7 +18,8 @@ class ScraperFactory
 
         return match ($adapter) {
             SourceAdapter::Rss => app(RssSourceScraper::class),
-            SourceAdapter::Html, SourceAdapter::Manual, null => throw new InvalidArgumentException(
+            SourceAdapter::Html => app(HtmlSourceScraper::class),
+            SourceAdapter::Manual, null => throw new InvalidArgumentException(
                 "No automated scraper for adapter [{$source->adapter}] on source [{$source->slug}]."
             ),
         };

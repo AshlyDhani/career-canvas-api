@@ -2,6 +2,7 @@
 
 use App\Domains\Aggregation\Jobs\ScrapeSource;
 use App\Domains\Aggregation\Models\Source;
+use App\Domains\Aggregation\Services\SourceIngestor;
 use App\Domains\Jobs\Models\Job;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Http;
@@ -74,7 +75,7 @@ it('the queued job runs the ingestor when handled', function () {
         'config' => ['company_separator' => ' at '],
     ]);
 
-    (new ScrapeSource($source->id))->handle(app(App\Domains\Aggregation\Services\SourceIngestor::class));
+    (new ScrapeSource($source->id))->handle(app(SourceIngestor::class));
 
     expect(Job::count())->toBe(3)
         ->and($source->runs()->count())->toBe(1);
