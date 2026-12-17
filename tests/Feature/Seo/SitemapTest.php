@@ -19,7 +19,10 @@ it('serves a sitemap index listing every hub and the articles sitemap', function
         ->and($xml)->toContain('sitemap-zimbabwe.xml')
         ->and($xml)->toContain('sitemap-cruise-ship.xml')
         ->and($xml)->toContain('sitemap-remote.xml')
-        ->and($xml)->toContain('sitemap-articles.xml');
+        ->and($xml)->toContain('sitemap-articles.xml')
+        // Children live on the public origin (same host as the index), not the API.
+        ->and($xml)->toContain('<loc>'.config('seo.frontend_url').'/sitemap-zimbabwe.xml</loc>')
+        ->and($xml)->not->toContain('/api/seo/');
 });
 
 it('lists live jobs in the per-hub sitemap and omits expired ones', function () {

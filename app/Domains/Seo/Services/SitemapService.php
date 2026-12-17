@@ -29,9 +29,9 @@ final class SitemapService
     {
         $entries = [];
         foreach (Hubs::slugs() as $hub) {
-            $entries[] = $this->sitemapNode($this->apiSitemapUrl("sitemap-{$hub}.xml"));
+            $entries[] = $this->sitemapNode($this->publicSitemapUrl("sitemap-{$hub}.xml"));
         }
-        $entries[] = $this->sitemapNode($this->apiSitemapUrl('sitemap-articles.xml'), $this->latestArticleTimestamp());
+        $entries[] = $this->sitemapNode($this->publicSitemapUrl('sitemap-articles.xml'), $this->latestArticleTimestamp());
 
         return $this->document(
             'sitemapindex',
@@ -97,7 +97,7 @@ final class SitemapService
      */
     public function robotsTxt(): string
     {
-        $sitemap = $this->apiSitemapUrl('sitemap.xml');
+        $sitemap = $this->publicSitemapUrl('sitemap.xml');
 
         return implode("\n", [
             'User-agent: *',
@@ -205,9 +205,14 @@ final class SitemapService
             ."<{$root} {$ns}>".$body."</{$root}>\n";
     }
 
-    private function apiSitemapUrl(string $file): string
+    /**
+     * Sitemaps are advertised on the PUBLIC origin. A sitemap index may only
+     * reference children on its own host, and crawlers read robots.txt from the
+     * site, not the API; the frontend proxies each file from /api/seo/.
+     */
+    private function publicSitemapUrl(string $file): string
     {
-        return rtrim((string) config('seo.api_url'), '/').'/api/seo/'.$file;
+        return rtrim((string) config('seo.frontend_url'), '/').'/'.$file;
     }
 
     private function latestArticleTimestamp(): ?CarbonInterface
