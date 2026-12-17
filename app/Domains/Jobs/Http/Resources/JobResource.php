@@ -36,6 +36,7 @@ class JobResource extends JsonResource
                 'slug' => $this->company->slug,
                 'name' => $this->company->name,
                 'logo' => $this->company->logo,
+                'logo_url' => $this->company->logo_url,
                 'logo_bg' => $this->company->logo_bg,
                 'logo_fg' => $this->company->logo_fg,
                 'logo_bordered' => (bool) $this->company->logo_bordered,
@@ -78,6 +79,7 @@ class JobResource extends JsonResource
                 'url' => $this->source_url,
             ],
             'apply_url' => $this->apply_url,
+            'flyer_url' => $this->flyer_url,
 
             /*
              * How the client should handle "Apply Now". `method` decides which

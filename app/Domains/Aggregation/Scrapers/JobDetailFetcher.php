@@ -91,7 +91,52 @@ class JobDetailFetcher
             ->throw()
             ->body();
 
-        return $this->parse($body, $config);
+        $detail = $this->parse($body, $config);
+
+        foreach (['logoUrl', 'flyerUrl'] as $key) {
+            if (isset($detail[$key])) {
+                $abs = self::absoluteImageUrl($detail[$key], $url);
+
+                if ($abs === null) {
+                    unset($detail[$key]);
+                } else {
+                    $detail[$key] = $abs;
+                }
+            }
+        }
+
+        return $detail;
+    }
+
+    /**
+     * Resolve an <img src> to an absolute http(s) URL, or null when it is not one
+     * worth storing (data: URIs, site placeholders under /static/, over-long URLs).
+     */
+    public static function absoluteImageUrl(string $src, string $pageUrl): ?string
+    {
+        $src = trim($src);
+
+        if ($src === '' || str_starts_with($src, 'data:') || strlen($src) > 1000) {
+            return null;
+        }
+
+        if (str_starts_with($src, '//')) {
+            $src = 'https:'.$src;
+        } elseif (! preg_match('#^https?://#i', $src)) {
+            $parts = parse_url($pageUrl);
+
+            if (empty($parts['scheme']) || empty($parts['host'])) {
+                return null;
+            }
+
+            $src = $parts['scheme'].'://'.$parts['host'].(str_starts_with($src, '/') ? '' : '/').$src;
+        }
+
+        if (! preg_match('#^https?://#i', $src) || str_contains($src, '/static/') || str_contains($src, 'placeholder')) {
+            return null;
+        }
+
+        return $src;
     }
 
     /**
@@ -111,7 +156,10 @@ class JobDetailFetcher
         // 2. Per-source selectors fill any NON-description field JSON-LD omitted.
         foreach ($selectors as $field => $xpath) {
             if ($field !== 'description' && empty($detail[$field])) {
-                $value = $html->text($xpath);
+                // Image fields read the <img src>, everything else the node text.
+                $value = in_array($field, ['logoUrl', 'flyerUrl'], true)
+                    ? $html->attr($xpath, 'src')
+                    : $html->text($xpath);
 
                 if ($value !== null) {
                     $detail[$field] = $value;

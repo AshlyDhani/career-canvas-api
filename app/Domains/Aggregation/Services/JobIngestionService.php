@@ -47,7 +47,7 @@ class JobIngestionService
         // A job board is the SOURCE of a listing, never its employer.
         $company = strcasecmp(trim((string) $listing->company), $source->name) === 0
             ? null
-            : $this->resolveCompany($listing->company);
+            : $this->resolveCompany($listing->company, $listing->logoUrl);
         $category = $this->resolveCategory($listing->category);
         $location = $this->resolveLocation($listing->location);
 
@@ -82,6 +82,7 @@ class JobIngestionService
                 'source_name' => $source->name,
                 'source_url' => $listing->url,
                 'apply_url' => $listing->applyUrl ?? $listing->url,
+                'flyer_url' => self::cleanImageUrl($listing->flyerUrl),
                 'status' => JobStatus::Published->value,
                 'published_at' => $publishedAt,
                 'deadline_at' => $listing->deadlineAt ?? (clone $publishedAt)->addDays(30),
@@ -115,7 +116,7 @@ class JobIngestionService
         );
     }
 
-    private function resolveCompany(?string $name): ?Company
+    private function resolveCompany(?string $name, ?string $logoUrl = null): ?Company
     {
         $name = trim((string) $name);
 
@@ -123,13 +124,29 @@ class JobIngestionService
             return null;
         }
 
-        return Company::firstOrCreate(
+        $company = Company::firstOrCreate(
             ['slug' => Str::slug($name)],
             [
                 'name' => $name,
                 'logo' => Str::upper(Str::substr($name, 0, 2)),
             ],
         );
+
+        // Pick up the employer's real logo as soon as any source shows one.
+        $logoUrl = self::cleanImageUrl($logoUrl);
+        if ($logoUrl !== null && $company->logo_url !== $logoUrl) {
+            $company->forceFill(['logo_url' => $logoUrl])->save();
+        }
+
+        return $company;
+    }
+
+    /** Only http(s) image URLs are stored; anything else is dropped. */
+    private static function cleanImageUrl(?string $url): ?string
+    {
+        $url = trim((string) $url);
+
+        return $url !== '' && strlen($url) <= 1000 && preg_match('#^https?://#i', $url) === 1 ? $url : null;
     }
 
     private function resolveCategory(?string $name): ?Category

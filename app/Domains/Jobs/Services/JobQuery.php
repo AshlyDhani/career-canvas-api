@@ -29,7 +29,7 @@ class JobQuery
 
         $this->applyTextSearch($query, $this->term($filters));
         $this->applyFacetFilters($query, $filters);
-        $this->applySort($query, $filters['sort'] ?? null, $this->term($filters));
+        $this->applySort($query, $filters['sort'] ?? null, $this->term($filters), isset($filters['seed']) ? (int) $filters['seed'] : null);
 
         return $query;
     }
@@ -196,13 +196,34 @@ class JobQuery
     }
 
     /**
+     * Stable pseudo-random order. The same seed always gives the same order, so
+     * pagination does not repeat or skip jobs; a new seed reshuffles. Without an
+     * explicit seed one is derived from the clock (10-minute buckets) so the
+     * server render and the browser agree, and listings still change over time.
+     * Plain integer arithmetic keeps it portable across Postgres and SQLite.
+     *
      * @param  Builder<Job>  $query
      */
-    private function applySort(Builder $query, ?string $sort, ?string $term): void
+    public static function orderRandomly(Builder|\Illuminate\Database\Eloquent\Relations\Relation $query, ?int $seed = null): void
     {
-        $sort ??= $term !== null ? 'relevance' : 'newest';
+        $seed ??= intdiv(time(), 600);
+
+        $query->orderByRaw('(((id + ?) * 2654435761) % 2147483647)', [$seed])
+            ->orderBy('id');
+    }
+
+    /**
+     * @param  Builder<Job>  $query
+     */
+    private function applySort(Builder $query, ?string $sort, ?string $term, ?int $seed = null): void
+    {
+        $sort ??= $term !== null ? 'relevance' : 'random';
 
         switch ($sort) {
+            case 'random':
+                self::orderRandomly($query, $seed);
+                break;
+
             case 'closing_soon':
                 // Imminent deadlines first; listings with no deadline sink to the end.
                 $query->orderByRaw('deadline_at is null')

@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
  */
 class JobIndexRequest extends FormRequest
 {
-    public const SORTS = ['newest', 'closing_soon', 'relevance', 'salary'];
+    public const SORTS = ['newest', 'closing_soon', 'relevance', 'salary', 'random'];
 
     public const DATE_WINDOWS = ['past_24h', 'past_week', 'past_month', 'any'];
 
@@ -61,6 +61,7 @@ class JobIndexRequest extends FormRequest
             'date' => ['sometimes', Rule::in(self::DATE_WINDOWS)],
 
             'sort' => ['sometimes', Rule::in(self::SORTS)],
+            'seed' => ['sometimes', 'integer', 'min:0', 'max:999999999'],
 
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],

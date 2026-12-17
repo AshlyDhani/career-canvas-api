@@ -5,6 +5,7 @@ namespace App\Domains\Jobs\Http\Controllers;
 use App\Domains\Jobs\Http\Resources\CompanyResource;
 use App\Domains\Jobs\Http\Resources\JobListResource;
 use App\Domains\Jobs\Models\Company;
+use App\Domains\Jobs\Services\JobQuery;
 use App\Domains\Shared\Http\Controllers\Controller;
 use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -39,13 +40,13 @@ class CompanyController extends Controller
     {
         $company->loadCount(['jobs' => fn ($q) => $q->published()]);
 
-        $jobs = $company->jobs()
+        $query = $company->jobs()
             ->published()
-            ->with(['hub', 'company', 'category', 'tags'])
-            ->orderByDesc('is_featured')
-            ->orderByDesc('published_at')
-            ->paginate(15)
-            ->withQueryString();
+            ->with(['hub', 'company', 'category', 'tags']);
+
+        JobQuery::orderRandomly($query);
+
+        $jobs = $query->paginate(15)->withQueryString();
 
         return ApiResponse::success(
             [

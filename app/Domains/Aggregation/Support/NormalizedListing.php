@@ -31,6 +31,10 @@ final class NormalizedListing
         public readonly array $raw = [],
         /** Who the role is open to, e.g. "Worldwide" or "Africa" (remote sources). */
         public readonly ?string $eligibility = null,
+        /** Employer logo image URL, when the source shows one. */
+        public readonly ?string $logoUrl = null,
+        /** Flyer/poster image attached to the posting, when there is one. */
+        public readonly ?string $flyerUrl = null,
     ) {}
 
     /**
@@ -71,6 +75,8 @@ final class NormalizedListing
             externalId: $this->externalId,
             raw: $this->raw + ['detail' => $detail],
             eligibility: $this->eligibility,
+            logoUrl: $this->logoUrl ?? $get('logoUrl'),
+            flyerUrl: $this->flyerUrl ?? $get('flyerUrl'),
         );
     }
 
@@ -101,6 +107,8 @@ final class NormalizedListing
             externalId: $this->externalId,
             raw: $this->raw,
             eligibility: $eligibility,
+            logoUrl: $this->logoUrl,
+            flyerUrl: $this->flyerUrl,
         );
     }
 

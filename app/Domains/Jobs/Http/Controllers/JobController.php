@@ -7,6 +7,7 @@ use App\Domains\Jobs\Http\Requests\JobIndexRequest;
 use App\Domains\Jobs\Http\Resources\JobListResource;
 use App\Domains\Jobs\Http\Resources\JobResource;
 use App\Domains\Jobs\Models\Job;
+use App\Domains\Jobs\Services\JobQuery;
 use App\Domains\Shared\Http\Controllers\Controller;
 use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -63,8 +64,7 @@ class JobController extends Controller
                     $q->where('category_id', $job->category_id);
                 }
             })
-            ->orderByDesc('is_featured')
-            ->orderByDesc('published_at')
+            ->tap(fn ($q) => JobQuery::orderRandomly($q))
             ->limit(6)
             ->get();
 

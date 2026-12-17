@@ -22,7 +22,7 @@ class Company extends Model
     use HasFactory;
 
     protected $fillable = [
-        'slug', 'name', 'logo', 'logo_bg', 'logo_fg', 'logo_bordered',
+        'slug', 'name', 'logo', 'logo_url', 'logo_bg', 'logo_fg', 'logo_bordered',
         'industry', 'size', 'location', 'website', 'description', 'is_featured',
     ];
 

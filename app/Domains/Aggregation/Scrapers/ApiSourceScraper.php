@@ -113,6 +113,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: $label,
                 id: 'remotive-'.($j['id'] ?? ''),
                 raw: ['source_geo' => $j['candidate_required_location'] ?? null],
+                logo: $j['company_logo'] ?? ($j['company_logo_url'] ?? null),
             );
         }
 
@@ -146,6 +147,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: $label,
                 id: 'jobicy-'.($j['id'] ?? ''),
                 raw: ['source_geo' => $j['jobGeo'] ?? null],
+                logo: $j['companyLogo'] ?? null,
             );
         }
 
@@ -181,6 +183,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: $label,
                 id: 'remoteok-'.($j['id'] ?? ''),
                 raw: ['source_geo' => $j['location'] ?? null, 'tags' => $j['tags'] ?? []],
+                logo: ($j['company_logo'] ?? '') ?: ($j['logo'] ?? null),
             );
         }
 
@@ -215,6 +218,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: $label,
                 id: 'himalayas-'.($j['guid'] ?? ''),
                 raw: [],
+                logo: $j['companyLogo'] ?? null,
             );
         }
 
@@ -259,6 +263,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: $label,
                 id: 'wwr-'.trim((string) ($item->guid ?? $item->link)),
                 raw: ['source_geo' => trim((string) ($item->region ?? ''))],
+                logo: $this->wwrLogo($item),
             );
         }
 
@@ -279,6 +284,7 @@ class ApiSourceScraper implements SourceScraper
         string $eligibility,
         string $id,
         array $raw,
+        ?string $logo = null,
     ): ?NormalizedListing {
         $title = trim(html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5));
         $body = SafeHtml::clean($html);
@@ -303,7 +309,16 @@ class ApiSourceScraper implements SourceScraper
             externalId: $id,
             raw: $raw,
             eligibility: $eligibility,
+            logoUrl: $logo,
         );
+    }
+
+    private function wwrLogo(\SimpleXMLElement $item): ?string
+    {
+        $media = $item->children('media', true);
+        $url = (string) ($media->content?->attributes()['url'] ?? '');
+
+        return $url !== '' ? $url : null;
     }
 
     private function salary(mixed $min, mixed $max, ?string $currency, ?string $period): ?string

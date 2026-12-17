@@ -95,10 +95,16 @@ class HtmlSourceScraper implements SourceScraper
     }
 
     /**
-     * Optional per-source eligibility gate: `require_text` is a list of regexes and
-     * a posting is kept only if its title or body matches one (e.g. "/zimbabw/i"
-     * for a board whose postings state which nationalities they accept).
-     * `eligibility` is the label stored on every kept posting.
+     * Optional per-source eligibility handling, driven by `sources.config`:
+     *
+     *  - `exclude_text`             regexes; a posting matching any is dropped
+     *                               (e.g. "not open to Zimbabweans").
+     *  - `exclude_nationality_only` regexes dropped UNLESS the text names Zimbabwe
+     *                               (e.g. "EU nationals only").
+     *  - `require_text`             regexes; if set, a posting must match one.
+     *  - `eligibility`              label stored on every kept posting.
+     *  - `eligibility_explicit`     {pattern, label}: a more specific label used
+     *                               when the text matches (e.g. names Zimbabwe).
      *
      * @param  array<int, NormalizedListing>  $listings
      * @param  array<string, mixed>  $config
@@ -106,33 +112,50 @@ class HtmlSourceScraper implements SourceScraper
      */
     private function applyEligibility(array $listings, array $config): array
     {
-        $patterns = array_filter((array) ($config['require_text'] ?? []));
+        $exclude = array_filter((array) ($config['exclude_text'] ?? []));
+        $excludeUnlessZw = array_filter((array) ($config['exclude_nationality_only'] ?? []));
+        $require = array_filter((array) ($config['require_text'] ?? []));
         $label = isset($config['eligibility']) ? (string) $config['eligibility'] : null;
+        $explicit = (array) ($config['eligibility_explicit'] ?? []);
 
-        if ($patterns === [] && $label === null) {
+        if ($exclude === [] && $excludeUnlessZw === [] && $require === [] && $label === null && $explicit === []) {
             return $listings;
         }
+
+        $matches = function (array $patterns, string $text): bool {
+            foreach ($patterns as $pattern) {
+                if (@preg_match((string) $pattern, $text) === 1) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
 
         $kept = [];
 
         foreach ($listings as $listing) {
-            if ($patterns !== []) {
-                $text = $listing->title.' '.SafeHtml::toText((string) $listing->description);
-                $hit = false;
+            $text = $listing->title.' '.SafeHtml::toText((string) $listing->description);
+            $namesZimbabwe = (bool) preg_match('/zimbabw/i', $text);
 
-                foreach ($patterns as $pattern) {
-                    if (@preg_match((string) $pattern, $text) === 1) {
-                        $hit = true;
-                        break;
-                    }
-                }
-
-                if (! $hit) {
-                    continue;
-                }
+            if ($matches($exclude, $text)) {
+                continue;
             }
 
-            $kept[] = $label !== null ? $listing->withEligibility($label) : $listing;
+            if (! $namesZimbabwe && $matches($excludeUnlessZw, $text)) {
+                continue;
+            }
+
+            if ($require !== [] && ! $matches($require, $text)) {
+                continue;
+            }
+
+            $thisLabel = $label;
+            if (! empty($explicit['pattern']) && @preg_match((string) $explicit['pattern'], $text) === 1) {
+                $thisLabel = (string) ($explicit['label'] ?? $label);
+            }
+
+            $kept[] = $thisLabel !== null ? $listing->withEligibility($thisLabel) : $listing;
         }
 
         return $kept;

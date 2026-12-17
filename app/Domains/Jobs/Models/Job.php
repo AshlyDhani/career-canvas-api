@@ -54,7 +54,7 @@ class Job extends Model
         'employment_type', 'experience_level', 'work_mode',
         'salary_display', 'salary_min', 'salary_max', 'salary_currency',
         'salary_period', 'salary_is_competitive',
-        'source_name', 'source_url', 'apply_url',
+        'source_name', 'source_url', 'apply_url', 'flyer_url',
         'apply_method', 'application_instructions',
         'status', 'is_featured', 'published_at', 'deadline_at',
         'cruise_line', 'cruise_contract_duration', 'cruise_certifications', 'cruise_zw_eligible',

@@ -26,6 +26,7 @@ class JobListResource extends JsonResource
             'hub' => $this->whenLoaded('hub', fn () => $this->hub->slug),
             'company' => $this->whenLoaded('company', fn () => $this->company?->name),
             'logo' => $this->whenLoaded('company', fn () => $this->company?->logo),
+            'logo_url' => $this->whenLoaded('company', fn () => $this->company?->logo_url),
             'logo_bg' => $this->whenLoaded('company', fn () => $this->company?->logo_bg),
             'logo_fg' => $this->whenLoaded('company', fn () => $this->company?->logo_fg),
             'logo_bordered' => $this->whenLoaded('company', fn () => (bool) $this->company?->logo_bordered),
