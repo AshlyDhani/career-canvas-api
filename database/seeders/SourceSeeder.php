@@ -57,7 +57,16 @@ class SourceSeeder extends Seeder
                 'robots_notes' => 'WordPress site; /feed/ RSS is publicly served and not disallowed in robots.txt (re-verify before each enable).',
                 'tos_notes' => 'Public RSS feed; each item is opened to read the full posting (JSON-LD JobPosting when present). Attribution shown via source_name + source_url; users are always deep-linked to the original posting to apply.',
                 'fetch_frequency_minutes' => 180,
-                'config' => ['company_separator' => ' at '],
+                'config' => [
+                    'company_separator' => ' at ',
+                    // The posting header carries category, location and type; the
+                    // feed and (absent) JSON-LD do not.
+                    'detail_selectors' => [
+                        'category' => '//h1/following-sibling::h5[1]/a',
+                        'location' => "//li[i[contains(@class,'location-on')]]",
+                        'employmentType' => "//li[i[contains(@class,'business-center')]]",
+                    ],
+                ],
             ],
             [
                 'slug' => 'iharare-jobs',

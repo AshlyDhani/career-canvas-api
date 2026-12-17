@@ -86,6 +86,15 @@ class RssSourceScraper implements SourceScraper
             return null;
         }
 
+        // Boards such as VacancyMail append "- Expiry Date: YYYY-MM-DD" to every
+        // title. That is the real closing date: lift it out of the title so the
+        // listing reads cleanly and carries an honest deadline.
+        $deadline = null;
+        if (preg_match('/\s*[-\x{2013}\x{2014}|]\s*(?:expiry|closing)\s+date\s*:\s*(\d{4}-\d{2}-\d{2})\s*$/iu', $title, $m, PREG_OFFSET_CAPTURE)) {
+            $deadline = $this->date($m[1][0]." 23:59:59");
+            $title = trim(substr($title, 0, $m[0][1]));
+        }
+
         $company = $config['company'] ?? null;
 
         // Split "Title <sep> Company" when configured and present.
@@ -110,7 +119,7 @@ class RssSourceScraper implements SourceScraper
             employmentType: null,
             salaryDisplay: null,
             publishedAt: $pubDate,
-            deadlineAt: null,
+            deadlineAt: $deadline,
             externalId: $externalId !== '' ? $externalId : null,
             raw: $this->rawArray($item),
         );

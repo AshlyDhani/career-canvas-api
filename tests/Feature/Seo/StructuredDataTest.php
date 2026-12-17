@@ -22,7 +22,7 @@ it('emits valid JobPosting JSON-LD for a live job', function () {
         ->and($jobPosting['title'])->toBe('Senior PHP Developer')
         ->and($jobPosting['employmentType'])->toBe('FULL_TIME')
         ->and($jobPosting['datePosted'])->toStartWith('2026-07-10')
-        ->and($jobPosting['validThrough'])->toStartWith('2026-08-30')
+        ->and($jobPosting['validThrough'])->toStartWith('2099-01-01')
         ->and($jobPosting['hiringOrganization']['name'])->toBe('PayNow')
         ->and($jobPosting['hiringOrganization']['sameAs'])->toBe('https://paynow.co.zw')
         ->and($jobPosting['jobLocation']['address']['addressLocality'])->toBe('Harare')

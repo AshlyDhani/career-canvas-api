@@ -4,6 +4,7 @@ namespace App\Domains\Aggregation\Services;
 
 use App\Domains\Aggregation\Models\Source;
 use App\Domains\Aggregation\Support\NormalizedListing;
+use App\Domains\Jobs\Enums\EmploymentType;
 use App\Domains\Jobs\Enums\JobStatus;
 use App\Domains\Jobs\Enums\WorkMode;
 use App\Domains\Jobs\Models\Category;
@@ -49,10 +50,13 @@ class JobIngestionService
 
         $fingerprint = $listing->fingerprint();
         $slug = $this->slugFor($listing, $fingerprint);
-        $publishedAt = $listing->publishedAt ?? Carbon::now();
 
         $existing = Job::where('slug', $slug)->first();
         $created = $existing === null;
+
+        // A feed with no dates must not make a job look brand new on every
+        // re-scrape: keep the first-seen time once we have one.
+        $publishedAt = $listing->publishedAt ?? $existing?->published_at ?? Carbon::now();
 
         $job = Job::updateOrCreate(
             ['slug' => $slug],
@@ -65,7 +69,7 @@ class JobIngestionService
                 'description' => $listing->description,
                 'location_label' => $listing->location,
                 'is_remote' => $source->hub_slug === 'remote',
-                'employment_type' => $listing->employmentType,
+                'employment_type' => EmploymentType::fromLabel($listing->employmentType)?->value,
                 'work_mode' => $source->hub_slug === 'remote' ? WorkMode::Remote->value : WorkMode::OnSite->value,
                 'salary_display' => $listing->salaryDisplay,
                 'salary_currency' => $source->default_currency,

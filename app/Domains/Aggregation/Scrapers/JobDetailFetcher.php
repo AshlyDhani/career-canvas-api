@@ -119,6 +119,12 @@ class JobDetailFetcher
             }
         }
 
+        // Boards label categories "Accounting & Finance Jobs"; the trailing noun
+        // would otherwise create a duplicate category per board.
+        if (! empty($detail['category'])) {
+            $detail['category'] = trim(preg_replace('/\s+jobs?$/i', '', $detail['category']) ?? $detail['category']);
+        }
+
         // 3. Description: take the RICHEST source, not the first. Many sites (e.g.
         //    VacancyMail) put only a short teaser in JSON-LD while the full body
         //    lives in the page markup — so a longer HTML body must beat a

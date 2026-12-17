@@ -116,7 +116,10 @@ class Job extends Model
     }
 
     /**
-     * Only publicly visible listings: published status and not future-dated.
+     * Only publicly visible listings: published status, not future-dated and
+     * not past their deadline. The deadline check is defence in depth: the
+     * hourly `aggregation:expire` sweep flips status, but if the scheduler is
+     * not running nothing stale should surface on the site.
      *
      * @param  Builder<Job>  $query
      */
@@ -125,6 +128,9 @@ class Job extends Model
         $query->where('status', JobStatus::Published->value)
             ->where(function (Builder $q) {
                 $q->whereNull('published_at')->orWhere('published_at', '<=', now());
+            })
+            ->where(function (Builder $q) {
+                $q->whereNull('deadline_at')->orWhere('deadline_at', '>=', now());
             });
     }
 

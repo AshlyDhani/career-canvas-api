@@ -50,7 +50,8 @@ if (! function_exists('sampleJob')) {
             'company_url' => 'https://paynow.co.zw',
             'hub' => 'zimbabwe',
             'date_posted' => '2026-07-10T09:00:00Z',
-            'valid_through' => '2026-08-30T00:00:00Z',
+            // Far future so the fixture never rots into an "expired" job.
+            'valid_through' => '2099-01-01T00:00:00Z',
             'employment_type' => 'Full-time',
             'location' => 'Harare',
             'location_region' => 'Harare Province',
