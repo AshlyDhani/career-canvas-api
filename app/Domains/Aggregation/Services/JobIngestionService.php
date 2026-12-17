@@ -89,6 +89,14 @@ class JobIngestionService
         // and closing date instead of being bounced back to the source site.
         $job->syncApplyRouting();
 
+        $job->eligibilityLabels()->delete();
+        if ($listing->eligibility !== null && $listing->eligibility !== '') {
+            $job->eligibilityLabels()->create([
+                'label' => $listing->eligibility,
+                'code' => Str::slug($listing->eligibility),
+            ]);
+        }
+
         // Rebuild the denormalized search haystack via A's own model method.
         $job->refreshSearchDocument();
 

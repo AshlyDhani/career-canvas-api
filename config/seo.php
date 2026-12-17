@@ -22,8 +22,8 @@ return [
     'api_url' => rtrim((string) env('APP_URL', 'http://localhost'), '/'),
 
     'site' => [
-        'name' => env('SEO_SITE_NAME', 'Zimbabwe Opportunities'),
-        'short_name' => env('SEO_SITE_SHORT_NAME', 'ZW Opportunities'),
+        'name' => env('SEO_SITE_NAME', 'Zim Vacancies'),
+        'short_name' => env('SEO_SITE_SHORT_NAME', 'Zim Vacancies'),
         'tagline' => env('SEO_SITE_TAGLINE', 'Jobs in Zimbabwe, on cruise ships and remote — one platform.'),
         'description' => env('SEO_SITE_DESCRIPTION', 'Find verified jobs across Zimbabwe, cruise-ship contracts and remote roles open to Zimbabweans. Build an ATS-ready CV, track applications and get hired.'),
         'locale' => env('SEO_SITE_LOCALE', 'en_ZW'),
@@ -34,8 +34,8 @@ return [
 
     // schema.org Organization — emitted site-wide as the publisher/hiring platform.
     'organization' => [
-        'name' => env('SEO_ORG_NAME', 'Zimbabwe Opportunities'),
-        'legal_name' => env('SEO_ORG_LEGAL_NAME', 'Zimbabwe Opportunities Platform'),
+        'name' => env('SEO_ORG_NAME', 'Zim Vacancies'),
+        'legal_name' => env('SEO_ORG_LEGAL_NAME', 'Zim Vacancies'),
         'logo' => env('SEO_ORG_LOGO', ''),
         'email' => env('SEO_ORG_EMAIL', 'hello@zimbabwe-opportunities.co.zw'),
         'founding_country' => 'ZW',

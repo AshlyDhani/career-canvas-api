@@ -3,6 +3,7 @@
 namespace App\Domains\Aggregation\Providers;
 
 use App\Domains\Aggregation\Console\Commands\ExpireListings;
+use App\Domains\Aggregation\Console\Commands\PurgeDemoData;
 use App\Domains\Aggregation\Console\Commands\RunAggregation;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +27,7 @@ class AggregationServiceProvider extends ServiceProvider
             $this->commands([
                 RunAggregation::class,
                 ExpireListings::class,
+                PurgeDemoData::class,
             ]);
         }
     }
@@ -33,8 +35,10 @@ class AggregationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->afterResolving(Schedule::class, function (Schedule $schedule): void {
-            // Dispatch due sources' scraper jobs onto the queue.
-            $schedule->command('aggregation:run')
+            // Scrape every source that is due. Runs INLINE (--sync) on purpose: the
+            // only production requirement is the one-minute `schedule:run` cron, with
+            // no queue worker to forget. Each source honours its own fetch frequency.
+            $schedule->command('aggregation:run --sync')
                 ->everyFifteenMinutes()
                 ->withoutOverlapping()
                 ->runInBackground();

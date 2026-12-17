@@ -30,6 +30,14 @@ class DatabaseSeeder extends Seeder
             'role' => Role::Admin->value,
         ]);
 
+        // Demo accounts exist for local development only: production must never
+        // ship with well-known logins.
+        if (app()->isProduction()) {
+            $this->call(SeoContentSeeder::class);
+
+            return;
+        }
+
         // Demo accounts — one per remaining role, same @semitaprint.co.zw domain.
         User::factory()->create([
             'name' => 'Demo Candidate',

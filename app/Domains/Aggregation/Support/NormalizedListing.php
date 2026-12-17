@@ -29,6 +29,8 @@ final class NormalizedListing
         public readonly ?Carbon $deadlineAt = null,
         public readonly ?string $externalId = null,
         public readonly array $raw = [],
+        /** Who the role is open to, e.g. "Worldwide" or "Africa" (remote sources). */
+        public readonly ?string $eligibility = null,
     ) {}
 
     /**
@@ -68,6 +70,7 @@ final class NormalizedListing
             deadlineAt: ($deadline !== null ? $this->parseDate($deadline) : null) ?? $this->deadlineAt,
             externalId: $this->externalId,
             raw: $this->raw + ['detail' => $detail],
+            eligibility: $this->eligibility,
         );
     }
 

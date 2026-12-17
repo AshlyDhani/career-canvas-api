@@ -9,6 +9,7 @@ namespace App\Domains\Aggregation\Enums;
 enum SourceAdapter: string
 {
     case Rss = 'rss';       // RSS/Atom feed parsed with SimpleXML
+    case Api = 'api';       // public JSON/RSS job APIs with a per-source `config.driver`
     case Html = 'html';     // HTML listing page (reserved — not yet implemented)
     case Manual = 'manual'; // curated / API-fed source with no automated crawl
 
