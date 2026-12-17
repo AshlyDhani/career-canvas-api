@@ -31,6 +31,55 @@ final class NormalizedListing
         public readonly array $raw = [],
     ) {}
 
+    /**
+     * Return a new listing with data read from the job's detail page merged in.
+     * The base listing (from the feed/listing page) is trusted for identity
+     * fields — title, company, url, externalId — because those are cleaner there
+     * (e.g. RSS "Title at Company" splitting). The detail page is trusted for the
+     * rich fields it uniquely provides: the FULL description (replacing any
+     * snippet), salary, employment type, and a real deadline. For location,
+     * category and published date the base wins when set, else detail fills in.
+     *
+     * @param  array<string, string>  $detail  keys from JobDetailFetcher
+     */
+    public function mergeDetail(array $detail): self
+    {
+        $get = fn (string $key): ?string => isset($detail[$key]) && trim((string) $detail[$key]) !== ''
+            ? trim((string) $detail[$key])
+            : null;
+
+        $deadline = $get('deadlineAt');
+        $published = $get('publishedAt');
+
+        return new self(
+            // The feed/listing title wins when present; HTML-adapter skeletons
+            // arrive title-less, so the opened page supplies it.
+            title: trim($this->title) !== '' ? $this->title : ($get('title') ?? ''),
+            company: $this->company ?? $get('company'),
+            location: $this->location ?? $get('location'),
+            url: $this->url,
+            applyUrl: $this->applyUrl,
+            // Full page description replaces the feed snippet when we got one.
+            description: $get('description') ?? $this->description,
+            category: $this->category ?? $get('category'),
+            employmentType: $get('employmentType') ?? $this->employmentType,
+            salaryDisplay: $get('salaryDisplay') ?? $this->salaryDisplay,
+            publishedAt: $this->publishedAt ?? ($published !== null ? $this->parseDate($published) : null),
+            deadlineAt: ($deadline !== null ? $this->parseDate($deadline) : null) ?? $this->deadlineAt,
+            externalId: $this->externalId,
+            raw: $this->raw + ['detail' => $detail],
+        );
+    }
+
+    private function parseDate(string $value): ?Carbon
+    {
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     /** The dedup fingerprint for this listing. */
     public function fingerprint(): string
     {

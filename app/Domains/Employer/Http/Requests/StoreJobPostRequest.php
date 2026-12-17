@@ -2,11 +2,14 @@
 
 namespace App\Domains\Employer\Http\Requests;
 
+use App\Domains\Employer\Http\Requests\Concerns\SanitizesJobBody;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreJobPostRequest extends FormRequest
 {
+    use SanitizesJobBody;
+
     public function authorize(): bool
     {
         return true;

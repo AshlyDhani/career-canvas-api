@@ -39,6 +39,12 @@ touches are:
  SourceIngestor::run(Source)                     ── records a SourceRun (observability)
         │
         ├─ ScraperFactory→for(source)→fetch()    raw HTTP (Laravel HTTP client) → NormalizedListing[]
+        │     ├─ rss  → RssSourceScraper          feed items → listings
+        │     └─ html → HtmlSourceScraper         walk paginated listing pages → job links
+        │        │
+        │        └─ JobDetailFetcher::enrich()    OPEN each posting; read the real job data
+        │              (JSON-LD JobPosting → per-source XPath selectors → content-body heuristic)
+        │              merged onto the listing: full description, salary, employment type, deadline
         │
         ├─ stage → raw_listings                  (upsert by source_id+fingerprint; last-checked)
         │
@@ -46,6 +52,33 @@ touches are:
         │
         └─ promote → JobIngestionService::upsert → job_listings   (+ source attribution)
 ```
+
+**Full-content fetch.** Both scrapers open each job's posting URL (via
+`JobDetailFetcher`) and read the actual page rather than trusting an RSS snippet.
+Extraction prefers schema.org `JobPosting` JSON-LD, falls back to per-source
+XPath selectors (`config.detail_selectors`), then to a content-body heuristic.
+A single unreachable/unparseable posting is logged and skipped — it never fails
+the run; the base (snippet-level) listing survives. Disable per source with
+`config.fetch_detail = false`.
+
+**Descriptions keep their structure.** The body is stored as HTML, not plain
+text. Source pages carry the headings, paragraphs and bullet lists that make a
+posting readable, and flattening them to text produced wall-of-text listings once
+the frontend rendered the body as markup. `Support\SafeHtml` rebuilds the scraped
+node from an allow-list (`p`, `br`, `ul`/`ol`/`li`, `h1`-`h6` → `h3`, `strong`,
+`em`, `blockquote`, `a`), drops every attribute except a scheme-checked `href`,
+and removes ads/scripts/styles with their contents — nothing is passed through,
+so the body is safe for the frontend to render directly. Sources that paste
+bulleted blocks as one `<p>` full of `<br>`s with literal "•" glyphs are rebuilt
+into real `<ul>/<li>`, folding hard-wrapped tails back into their item. Plain-text
+values (JSON-LD, meta) go through `JobDetailFetcher::textToHtml()` so they get the
+same block treatment. Description candidates are ranked by VISIBLE-TEXT length, so
+a tag-heavy wrapper can't outrank a longer, plainer body.
+
+**Volume.** RSS feeds only expose the newest ~10–50 items. To harvest more, the
+`html` adapter walks listing pages (`/page/N/` by default, or
+`config.page_url_template` with a `{page}` placeholder) up to `config.max_pages`,
+stopping early on the first page that yields no new links.
 
 Expiry runs on its own hourly schedule (`aggregation:expire`).
 

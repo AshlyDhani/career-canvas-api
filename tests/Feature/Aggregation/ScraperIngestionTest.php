@@ -7,6 +7,7 @@ use App\Domains\Aggregation\Models\Source;
 use App\Domains\Aggregation\Services\SourceIngestor;
 use App\Domains\Jobs\Enums\JobStatus;
 use App\Domains\Jobs\Models\Job;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -32,7 +33,10 @@ function fakeVacancyMail(): Source
         'adapter' => 'rss',
         'feed_url' => 'https://vacancymail.test/feed',
         'website_url' => 'https://vacancymail.co.zw',
-        'config' => ['company_separator' => ' at '],
+        // fetch_detail off: this suite asserts the pure feed→ingest path. The
+        // open-the-posting enrichment is covered by JobDetailFetcherTest and
+        // ScraperDetailEnrichmentTest with their own fixtures.
+        'config' => ['company_separator' => ' at ', 'fetch_detail' => false],
     ]);
 }
 
@@ -111,8 +115,40 @@ it('records a failed run and rethrows when the feed is unreachable', function ()
     ]);
 
     expect(fn () => app(SourceIngestor::class)->run($source))
-        ->toThrow(Illuminate\Http\Client\RequestException::class);
+        ->toThrow(RequestException::class);
 
     expect($source->runs()->first()->status)->toBe(RunStatus::Failed);
     expect(Job::count())->toBe(0);
+});
+
+it('keeps a dateless listing\'s first-seen time across re-scrapes', function () {
+    Http::preventStrayRequests();
+    Http::fake(['https://vacancymail.test/feed' => Http::response(
+        '<?xml version="1.0"?><rss version="2.0"><channel><item>'
+        .'<title>Driver - Expiry Date: 2099-01-01</title>'
+        .'<link>https://vacancymail.test/jobs/driver-1/</link>'
+        .'<guid>https://vacancymail.test/jobs/driver-1/</guid>'
+        .'<description>Drive.</description></item></channel></rss>',
+        200,
+    )]);
+
+    $source = Source::factory()->create([
+        'slug' => 'vacancymail', 'name' => 'VacancyMail', 'hub_slug' => 'zimbabwe',
+        'adapter' => 'rss', 'feed_url' => 'https://vacancymail.test/feed',
+        'config' => ['fetch_detail' => false],
+    ]);
+    $ingestor = app(SourceIngestor::class);
+
+    $ingestor->run($source);
+
+    $job = Job::where('title', 'Driver')->firstOrFail();
+    expect($job->deadline_at->toDateString())->toBe('2099-01-01');
+
+    $job->forceFill(['published_at' => now()->subDays(3)])->save();
+    $firstSeen = $job->fresh()->published_at;
+
+    // Re-ingesting the same dateless feed must not bump it back to "just now".
+    $ingestor->run($source);
+
+    expect($job->fresh()->published_at->equalTo($firstSeen))->toBeTrue();
 });

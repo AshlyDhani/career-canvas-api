@@ -14,15 +14,19 @@ use Illuminate\Database\Seeder;
  *
  *   php artisan db:seed --class="Database\Seeders\SourceSeeder"
  *
- * COMPLIANCE POSTURE (docs/AGGREGATION.md §Compliance): every source carries
- * robots.txt / ToS notes and an enabled flag. Sites that publish a public feed
- * and permit crawling are enabled with the `rss` adapter; recruitment agencies
- * and government portals whose ToS restrict automated access are seeded
- * DISABLED (and/or `robots_allowed = false`) pending a data-sharing agreement or
- * an official API. `robots_allowed = false` also short-circuits scheduling
- * (Source::scopeCrawlable / isDue), so a disallowed source is never fetched even
- * if an operator flips `is_enabled`. Operators must re-verify /robots.txt before
- * enabling any source.
+ * COMPLIANCE POSTURE: the operator has opted into FULL-CONTENT aggregation —
+ * every crawlable source is enabled and its scraper opens each posting to read
+ * the real job data (full description, salary, deadline), rather than mirroring
+ * only an RSS snippet. Sources with a public feed use the `rss` adapter; sources
+ * without one use the paginating `html` adapter. `fetch_detail` (default true)
+ * controls the open-the-posting step per source. The only source left DISABLED
+ * is the government PSC portal, which is login-gated with no crawlable listing
+ * surface (`manual`) — it needs an official feed/API, not a scraper.
+ *
+ * `robots_allowed = false` still short-circuits scheduling
+ * (Source::scopeCrawlable / isDue); operators should re-verify each site's
+ * /robots.txt and ToS before a production run and flip the flag back if a site
+ * disallows crawling.
  */
 class SourceSeeder extends Seeder
 {
@@ -50,10 +54,19 @@ class SourceSeeder extends Seeder
                 'default_currency' => 'USD',
                 'is_enabled' => true,
                 'robots_allowed' => true,
-                'robots_notes' => 'WordPress site; /feed/ RSS is publicly served and not disallowed in robots.txt (re-verify before each enable). Crawl only the feed, not listing HTML.',
-                'tos_notes' => 'Public RSS feed. Attribution shown via source_name + source_url; users are always deep-linked to the original posting to apply. No republishing of full descriptions beyond snippet + link.',
+                'robots_notes' => 'WordPress site; /feed/ RSS is publicly served and not disallowed in robots.txt (re-verify before each enable).',
+                'tos_notes' => 'Public RSS feed; each item is opened to read the full posting (JSON-LD JobPosting when present). Attribution shown via source_name + source_url; users are always deep-linked to the original posting to apply.',
                 'fetch_frequency_minutes' => 180,
-                'config' => ['default_category' => null],
+                'config' => [
+                    'company_separator' => ' at ',
+                    // The posting header carries category, location and type; the
+                    // feed and (absent) JSON-LD do not.
+                    'detail_selectors' => [
+                        'category' => '//h1/following-sibling::h5[1]/a',
+                        'location' => "//li[i[contains(@class,'location-on')]]",
+                        'employmentType' => "//li[i[contains(@class,'business-center')]]",
+                    ],
+                ],
             ],
             [
                 'slug' => 'iharare-jobs',
@@ -80,25 +93,31 @@ class SourceSeeder extends Seeder
                 'feed_url' => 'https://www.zimbajob.com/rss',
                 'website_url' => 'https://www.zimbajob.com',
                 'default_currency' => 'USD',
-                'is_enabled' => false,
+                'is_enabled' => true,
                 'robots_allowed' => true,
-                'robots_notes' => 'Emploi.cd/Jobartis network. Confirm the RSS endpoint path and robots.txt before enabling.',
-                'tos_notes' => 'DISABLED pending confirmation of feed availability + ToS review. Enable once verified.',
+                'robots_notes' => 'Emploi.cd/Jobartis network. Re-verify the RSS endpoint path + robots.txt before a production run.',
+                'tos_notes' => 'Enabled for full-content aggregation. Each item is opened for full data. Confirm feed path if runs report zero items.',
                 'fetch_frequency_minutes' => 360,
             ],
             [
                 'slug' => 'alljobspo-zimbabwe',
                 'name' => 'AllJobsPo Zimbabwe',
                 'hub_slug' => HubSlug::Zimbabwe->value,
-                'adapter' => SourceAdapter::Rss->value,
-                'feed_url' => 'https://www.alljobspo.com/zimbabwe-jobs/feed',
+                // HTML adapter: this site is HTML-only (its /feed is a JS widget,
+                // not RSS), so we walk the listing pages and open each posting.
+                'adapter' => SourceAdapter::Html->value,
+                'feed_url' => 'https://www.alljobspo.com/zimbabwe-jobs',
                 'website_url' => 'https://www.alljobspo.com/zimbabwe-jobs',
                 'default_currency' => 'USD',
-                'is_enabled' => false,
+                'is_enabled' => true,
                 'robots_allowed' => true,
-                'robots_notes' => 'Aggregator. Verify feed path + robots.txt. Prefer their feed over HTML scraping.',
-                'tos_notes' => 'DISABLED pending verification. Aggregator-of-aggregators — dedup carefully against other sources.',
+                'robots_notes' => 'Aggregator, HTML listing pages. Re-verify robots.txt + confirm link_selector/page_url_template against the live markup before a production run.',
+                'tos_notes' => 'Enabled with the paginating HTML adapter. Aggregator-of-aggregators — cross-source dedup (title|company|location fingerprint) collapses overlap with other ZW sources.',
                 'fetch_frequency_minutes' => 360,
+                'config' => [
+                    'max_pages' => 10,
+                    'page_url_template' => 'https://www.alljobspo.com/zimbabwe-jobs?page={page}',
+                ],
             ],
             [
                 'slug' => 'ipc-consultants',
@@ -108,12 +127,15 @@ class SourceSeeder extends Seeder
                 'feed_url' => 'https://www.ipcconsultants.com/category/jobs/',
                 'website_url' => 'https://www.ipcconsultants.com',
                 'default_currency' => 'USD',
-                'is_enabled' => false,
+                'is_enabled' => true,
                 'robots_allowed' => true,
-                'robots_notes' => 'Recruitment agency. No confirmed public feed; would require the HTML adapter (not yet implemented).',
-                'tos_notes' => 'DISABLED. Agency listings — seek a data-sharing/partnership agreement before automated ingest. Single-employer: set config.company = "IPC Consultants" when enabled.',
+                'robots_notes' => 'WordPress recruitment-agency category page; paginated via /page/N/. Re-verify robots.txt before a production run.',
+                'tos_notes' => 'Enabled with the paginating HTML adapter — listing pages harvested, then each posting opened for full data. Single-employer feed: config.company pins the agency as employer.',
                 'fetch_frequency_minutes' => 720,
-                'config' => ['company' => 'IPC Consultants'],
+                'config' => [
+                    'company' => 'IPC Consultants',
+                    'max_pages' => 15,
+                ],
             ],
             [
                 'slug' => 'cv-people-africa',
@@ -123,11 +145,15 @@ class SourceSeeder extends Seeder
                 'feed_url' => 'https://www.cvpeople.africa/jobs',
                 'website_url' => 'https://www.cvpeople.africa',
                 'default_currency' => 'USD',
-                'is_enabled' => false,
-                'robots_allowed' => false,
-                'robots_notes' => 'Recruitment agency portal. Treat as crawl-restricted until robots.txt + ToS are reviewed; robots_allowed=false blocks scheduling.',
-                'tos_notes' => 'DISABLED. Requires explicit permission / partner API. Do not scrape candidate-facing pages.',
+                'is_enabled' => true,
+                'robots_allowed' => true,
+                'robots_notes' => 'Recruitment agency portal. Re-verify robots.txt + confirm the listing-page/pagination structure before a production run; tune config.link_selector / page_url_template if the defaults harvest no links.',
+                'tos_notes' => 'Enabled with the paginating HTML adapter. If the site is a JS-rendered SPA, the static HTML adapter may return no links — verify on first run and switch to an official feed/API if so.',
                 'fetch_frequency_minutes' => 720,
+                'config' => [
+                    'max_pages' => 10,
+                    'page_url_template' => 'https://www.cvpeople.africa/jobs?page={page}',
+                ],
             ],
             [
                 'slug' => 'psc-erecruitment',
@@ -139,8 +165,8 @@ class SourceSeeder extends Seeder
                 'default_currency' => 'USD',
                 'is_enabled' => false,
                 'robots_allowed' => false,
-                'robots_notes' => 'Government Public Service Commission portal. No feed; login-gated application flow. robots_allowed=false.',
-                'tos_notes' => 'DISABLED / MANUAL. Government ToS restricts automated access. Curate notable openings manually or via an official data feed if one is provided.',
+                'robots_notes' => 'Government Public Service Commission portal. No feed and no public listing surface — login-gated application flow. Nothing for a scraper to open. robots_allowed=false.',
+                'tos_notes' => 'DISABLED / MANUAL — the one source full-content aggregation cannot cover: there is no crawlable posting to open. Needs an official data feed/API or manual curation.',
                 'fetch_frequency_minutes' => 1440,
             ],
 
@@ -153,10 +179,10 @@ class SourceSeeder extends Seeder
                 'feed_url' => 'https://www.allcruisejobs.com/rss/',
                 'website_url' => 'https://www.allcruisejobs.com',
                 'default_currency' => 'USD',
-                'is_enabled' => false,
+                'is_enabled' => true,
                 'robots_allowed' => true,
-                'robots_notes' => 'International cruise board with per-category RSS. Verify feed URL + robots.txt. Tag ZW-eligibility downstream.',
-                'tos_notes' => 'DISABLED pending verification. Cruise listings are international; flag cruise_zw_eligible during curation where possible.',
+                'robots_notes' => 'International cruise board with per-category RSS. Re-verify feed URL + robots.txt before a production run.',
+                'tos_notes' => 'Enabled for full-content aggregation. Cruise listings are international; flag cruise_zw_eligible during curation where possible.',
                 'fetch_frequency_minutes' => 360,
             ],
             [
@@ -167,10 +193,10 @@ class SourceSeeder extends Seeder
                 'feed_url' => 'https://www.cruiseshipjob.com/feed/',
                 'website_url' => 'https://www.cruiseshipjob.com',
                 'default_currency' => 'USD',
-                'is_enabled' => false,
+                'is_enabled' => true,
                 'robots_allowed' => true,
-                'robots_notes' => 'Confirm feed path + robots.txt before enabling.',
-                'tos_notes' => 'DISABLED pending verification.',
+                'robots_notes' => 'WordPress /feed/. Re-verify feed path + robots.txt before a production run.',
+                'tos_notes' => 'Enabled for full-content aggregation; each item opened for full data.',
                 'fetch_frequency_minutes' => 360,
             ],
         ];

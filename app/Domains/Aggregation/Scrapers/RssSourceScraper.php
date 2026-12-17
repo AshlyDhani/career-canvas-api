@@ -6,7 +6,6 @@ use App\Domains\Aggregation\Models\Source;
 use App\Domains\Aggregation\Support\NormalizedListing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -25,6 +24,8 @@ class RssSourceScraper implements SourceScraper
     /** Identifies our crawler to sites (robots/ToS good citizenship). */
     public const USER_AGENT = 'CareerCanvasBot/1.0 (+https://careercanvas.co.zw/aggregation; jobs aggregator)';
 
+    public function __construct(private readonly JobDetailFetcher $details) {}
+
     public function fetch(Source $source): array
     {
         if (empty($source->feed_url)) {
@@ -38,7 +39,12 @@ class RssSourceScraper implements SourceScraper
             ->throw()
             ->body();
 
-        return $this->parse($body, (array) $source->config);
+        // Each feed item carries only a snippet; open the actual posting and pull
+        // the full job data (unless the source disables it via config.fetch_detail).
+        return array_map(
+            fn (NormalizedListing $listing) => $this->details->enrich($source, $listing),
+            $this->parse($body, (array) $source->config),
+        );
     }
 
     /**
@@ -80,6 +86,15 @@ class RssSourceScraper implements SourceScraper
             return null;
         }
 
+        // Boards such as VacancyMail append "- Expiry Date: YYYY-MM-DD" to every
+        // title. That is the real closing date: lift it out of the title so the
+        // listing reads cleanly and carries an honest deadline.
+        $deadline = null;
+        if (preg_match('/\s*[-\x{2013}\x{2014}|]\s*(?:expiry|closing)\s+date\s*:\s*(\d{4}-\d{2}-\d{2})\s*$/iu', $title, $m, PREG_OFFSET_CAPTURE)) {
+            $deadline = $this->date($m[1][0]." 23:59:59");
+            $title = trim(substr($title, 0, $m[0][1]));
+        }
+
         $company = $config['company'] ?? null;
 
         // Split "Title <sep> Company" when configured and present.
@@ -104,7 +119,7 @@ class RssSourceScraper implements SourceScraper
             employmentType: null,
             salaryDisplay: null,
             publishedAt: $pubDate,
-            deadlineAt: null,
+            deadlineAt: $deadline,
             externalId: $externalId !== '' ? $externalId : null,
             raw: $this->rawArray($item),
         );
