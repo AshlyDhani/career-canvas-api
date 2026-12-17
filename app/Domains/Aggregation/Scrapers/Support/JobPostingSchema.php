@@ -179,6 +179,11 @@ final class JobPostingSchema
         };
     }
 
+    private static function isZero(?string $value): bool
+    {
+        return $value !== null && (float) preg_replace('/[^\d.]/', '', $value) === 0.0;
+    }
+
     private static function salary(mixed $value): ?string
     {
         if (! is_array($value)) {
@@ -198,6 +203,10 @@ final class JobPostingSchema
 
         $amount = self::str($amount);
         $max = self::str($max);
+
+        // A zero figure is a placeholder (some boards emit value 0 for "unspecified").
+        $amount = self::isZero($amount) ? null : $amount;
+        $max = self::isZero($max) ? null : $max;
 
         if ($amount === null && $max === null) {
             return null;
