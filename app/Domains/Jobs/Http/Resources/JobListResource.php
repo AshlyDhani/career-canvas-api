@@ -39,6 +39,7 @@ class JobListResource extends JsonResource
             'competitive' => (bool) $this->salary_is_competitive,
             'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('label')->values()),
             'featured' => (bool) $this->is_featured,
+            'source' => $this->source_name,
             'posted' => $this->published_at?->diffForHumans(['short' => true]),
             'published_at' => $this->published_at?->toISOString(),
             'deadline_at' => $this->deadline_at?->toISOString(),

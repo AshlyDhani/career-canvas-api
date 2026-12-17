@@ -44,7 +44,10 @@ class JobIngestionService
     public function upsert(Source $source, NormalizedListing $listing): array
     {
         $hub = $this->resolveHub($source->hub_slug);
-        $company = $this->resolveCompany($listing->company);
+        // A job board is the SOURCE of a listing, never its employer.
+        $company = strcasecmp(trim((string) $listing->company), $source->name) === 0
+            ? null
+            : $this->resolveCompany($listing->company);
         $category = $this->resolveCategory($listing->category);
         $location = $this->resolveLocation($listing->location);
 
@@ -73,7 +76,8 @@ class JobIngestionService
                 'work_mode' => $source->hub_slug === 'remote' ? WorkMode::Remote->value : WorkMode::OnSite->value,
                 'salary_display' => $listing->salaryDisplay,
                 'salary_currency' => $source->default_currency,
-                'salary_is_competitive' => $listing->salaryDisplay === null,
+                // Unknown pay is unknown, not "competitive".
+                'salary_is_competitive' => false,
                 // Source attribution (Module 10) — the columns Stream A reserved for A2.
                 'source_name' => $source->name,
                 'source_url' => $listing->url,

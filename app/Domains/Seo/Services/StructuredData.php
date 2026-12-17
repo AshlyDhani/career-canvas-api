@@ -37,6 +37,24 @@ final class StructuredData
     ];
 
     /**
+     * Whether a listing may carry JobPosting markup. Google requires a real
+     * hiringOrganization (a board is not an employer), and some sources forbid
+     * resubmitting their listings to third-party job search.
+     */
+    public function canEmitJobPosting(SeoJob $job): bool
+    {
+        $name = trim($job->company->name);
+
+        if ($name === '' || strcasecmp($name, 'Unknown') === 0) {
+            return false;
+        }
+
+        $blocked = array_map('strtolower', (array) config('seo.no_job_posting_sources', []));
+
+        return ! in_array(strtolower((string) $job->sourceName), $blocked, true);
+    }
+
+    /**
      * JobPosting for a single listing. Emits every field the DoD requires:
      * title, hiringOrganization, jobLocation, datePosted, validThrough,
      * employmentType and applicantLocationRequirements (← eligibility).

@@ -21,6 +21,10 @@ return [
     // This API's own base URL — used for absolute sitemap/robots references.
     'api_url' => rtrim((string) env('APP_URL', 'http://localhost'), '/'),
 
+    // Sources whose terms forbid resubmitting their listings to job search
+    // engines: their pages stay indexable but carry no JobPosting markup.
+    'no_job_posting_sources' => ['Remotive', 'Remote OK'],
+
     'site' => [
         'name' => env('SEO_SITE_NAME', 'Zim Vacancies'),
         'short_name' => env('SEO_SITE_SHORT_NAME', 'Zim Vacancies'),

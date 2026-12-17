@@ -83,6 +83,27 @@ final class NormalizedListing
         }
     }
 
+    /** Return a copy labelled with who the role is open to. */
+    public function withEligibility(?string $eligibility): self
+    {
+        return new self(
+            title: $this->title,
+            company: $this->company,
+            location: $this->location,
+            url: $this->url,
+            applyUrl: $this->applyUrl,
+            description: $this->description,
+            category: $this->category,
+            employmentType: $this->employmentType,
+            salaryDisplay: $this->salaryDisplay,
+            publishedAt: $this->publishedAt,
+            deadlineAt: $this->deadlineAt,
+            externalId: $this->externalId,
+            raw: $this->raw,
+            eligibility: $eligibility,
+        );
+    }
+
     /** The dedup fingerprint for this listing. */
     public function fingerprint(): string
     {

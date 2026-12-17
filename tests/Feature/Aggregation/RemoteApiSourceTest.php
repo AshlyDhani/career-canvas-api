@@ -56,3 +56,33 @@ it('ingests remote jobs open to Zimbabweans with eligibility, real company and n
         ->and($job->eligibilityLabels->pluck('label')->all())->toBe(['Worldwide'])
         ->and($job->description)->not->toContain('script');
 });
+
+it('keeps only cruise postings that name Zimbabwe and labels them', function () {
+    Http::preventStrayRequests();
+    $page = fn (string $title, string $extra) => '<html><body><h1>'.$title.'</h1><div id="job-details-description">'
+        .'<p>'.str_repeat('Crew duties and responsibilities apply on board. ', 4).$extra.'</p></div></body></html>';
+
+    Http::fake([
+        'https://cruise.test/' => Http::response('<a href="https://cruise.test/i11111/a/">a</a><a href="https://cruise.test/i22222/b/">b</a>'),
+        'https://cruise.test/i11111/a/' => Http::response($page('Open Role', 'For South African and Zimbabwean candidates only.')),
+        'https://cruise.test/i22222/b/' => Http::response($page('Closed Role', 'Philippine nationals only.')),
+    ]);
+
+    $source = Source::factory()->create([
+        'slug' => 'cruise-test', 'name' => 'Cruise Test', 'hub_slug' => 'cruise-ship', 'adapter' => 'html',
+        'feed_url' => 'https://cruise.test/',
+        'config' => [
+            'link_selector' => "//a[contains(@href,'/i')]", 'max_pages' => 1,
+            'require_text' => ['/zimbabw/i'], 'eligibility' => 'Open to Zimbabweans',
+            'detail_selectors' => ['title' => '//h1', 'description' => "//*[@id='job-details-description']"],
+        ],
+    ]);
+
+    app(SourceIngestor::class)->run($source);
+
+    $job = Job::with('eligibilityLabels')->firstOrFail();
+
+    expect(Job::count())->toBe(1)
+        ->and($job->title)->toBe('Open Role')
+        ->and($job->eligibilityLabels->pluck('label')->all())->toBe(['Open to Zimbabweans']);
+});

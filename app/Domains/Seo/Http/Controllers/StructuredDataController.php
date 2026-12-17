@@ -42,7 +42,7 @@ class StructuredDataController extends Controller
 
         return ApiResponse::success([
             'json_ld' => [
-                $this->schema->jobPosting($job),
+                ...($this->schema->canEmitJobPosting($job) ? [$this->schema->jobPosting($job)] : []),
                 $this->schema->breadcrumbList($trail),
             ],
         ]);

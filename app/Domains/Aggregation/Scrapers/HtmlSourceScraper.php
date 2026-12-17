@@ -5,6 +5,7 @@ namespace App\Domains\Aggregation\Scrapers;
 use App\Domains\Aggregation\Models\Source;
 use App\Domains\Aggregation\Scrapers\Support\Html;
 use App\Domains\Aggregation\Support\NormalizedListing;
+use App\Support\SafeHtml;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -85,10 +86,56 @@ class HtmlSourceScraper implements SourceScraper
         }
 
         // Open every harvested posting and read its real data.
-        return array_map(
+        $enriched = array_map(
             fn (NormalizedListing $listing) => $this->details->enrich($source, $listing),
             $listings,
         );
+
+        return $this->applyEligibility($enriched, $config);
+    }
+
+    /**
+     * Optional per-source eligibility gate: `require_text` is a list of regexes and
+     * a posting is kept only if its title or body matches one (e.g. "/zimbabw/i"
+     * for a board whose postings state which nationalities they accept).
+     * `eligibility` is the label stored on every kept posting.
+     *
+     * @param  array<int, NormalizedListing>  $listings
+     * @param  array<string, mixed>  $config
+     * @return array<int, NormalizedListing>
+     */
+    private function applyEligibility(array $listings, array $config): array
+    {
+        $patterns = array_filter((array) ($config['require_text'] ?? []));
+        $label = isset($config['eligibility']) ? (string) $config['eligibility'] : null;
+
+        if ($patterns === [] && $label === null) {
+            return $listings;
+        }
+
+        $kept = [];
+
+        foreach ($listings as $listing) {
+            if ($patterns !== []) {
+                $text = $listing->title.' '.SafeHtml::toText((string) $listing->description);
+                $hit = false;
+
+                foreach ($patterns as $pattern) {
+                    if (@preg_match((string) $pattern, $text) === 1) {
+                        $hit = true;
+                        break;
+                    }
+                }
+
+                if (! $hit) {
+                    continue;
+                }
+            }
+
+            $kept[] = $label !== null ? $listing->withEligibility($label) : $listing;
+        }
+
+        return $kept;
     }
 
     /**

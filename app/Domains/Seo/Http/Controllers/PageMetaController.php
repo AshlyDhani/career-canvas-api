@@ -144,7 +144,7 @@ class PageMetaController extends Controller
         return $this->bundle(
             $this->meta->job($job),
             [
-                $this->schema->jobPosting($job),
+                ...($this->schema->canEmitJobPosting($job) ? [$this->schema->jobPosting($job)] : []),
                 $this->schema->breadcrumbList($trail),
             ],
         );
