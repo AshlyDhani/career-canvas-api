@@ -98,6 +98,21 @@ class JobQuery
         return $query;
     }
 
+    /**
+     * websearch_to_tsquery needs PostgreSQL 11+; older servers (9.6/10) only
+     * have plainto_tsquery (all words ANDed, no quoted phrases / OR / minus).
+     *
+     * @param  Builder<Job>  $query
+     */
+    private function tsQueryFn(Builder $query): string
+    {
+        static $fn = null;
+
+        return $fn ??= ((int) $query->getConnection()->selectOne('show server_version_num')->server_version_num >= 110000)
+            ? 'websearch_to_tsquery'
+            : 'plainto_tsquery';
+    }
+
     private function term(array $filters): ?string
     {
         $q = isset($filters['q']) ? trim((string) $filters['q']) : '';
@@ -115,7 +130,7 @@ class JobQuery
         }
 
         if ($query->getConnection()->getDriverName() === 'pgsql') {
-            $query->whereRaw("search_vector @@ websearch_to_tsquery('english', ?)", [$term]);
+            $query->whereRaw("search_vector @@ {$this->tsQueryFn($query)}('english', ?)", [$term]);
 
             return;
         }
@@ -240,7 +255,7 @@ class JobQuery
             case 'relevance':
                 if ($term !== null && $query->getConnection()->getDriverName() === 'pgsql') {
                     $query->orderByRaw(
-                        "ts_rank(search_vector, websearch_to_tsquery('english', ?)) desc",
+                        "ts_rank(search_vector, {$this->tsQueryFn($query)}('english', ?)) desc",
                         [$term]
                     )->orderByDesc('is_featured')->orderByDesc('published_at');
                     break;

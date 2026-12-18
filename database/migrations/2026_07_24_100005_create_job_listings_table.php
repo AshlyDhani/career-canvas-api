@@ -92,13 +92,28 @@ return new class extends Migration
             $table->index('is_featured');
         });
 
-        // PostgreSQL-only: stored tsvector generated column + GIN index.
+        // PostgreSQL-only: tsvector column + GIN index.
         if (DB::connection()->getDriverName() === 'pgsql') {
-            DB::statement(<<<'SQL'
-                ALTER TABLE job_listings
-                ADD COLUMN search_vector tsvector
-                GENERATED ALWAYS AS (to_tsvector('english', coalesce(search_document, ''))) STORED
-            SQL);
+            $version = (int) DB::selectOne('show server_version_num')->server_version_num;
+
+            if ($version >= 120000) {
+                // PG 12+: STORED generated column.
+                DB::statement(<<<'SQL'
+                    ALTER TABLE job_listings
+                    ADD COLUMN search_vector tsvector
+                    GENERATED ALWAYS AS (to_tsvector('english', coalesce(search_document, ''))) STORED
+                SQL);
+            } else {
+                // PG < 12 (e.g. 9.6 on shared hosting): no generated columns, so a
+                // built-in trigger keeps the same column in sync with search_document.
+                DB::statement('ALTER TABLE job_listings ADD COLUMN search_vector tsvector');
+                DB::statement(<<<'SQL'
+                    CREATE TRIGGER job_listings_search_vector_update
+                    BEFORE INSERT OR UPDATE OF search_document ON job_listings
+                    FOR EACH ROW EXECUTE PROCEDURE
+                    tsvector_update_trigger(search_vector, 'pg_catalog.english', search_document)
+                SQL);
+            }
 
             DB::statement('CREATE INDEX job_listings_search_vector_gin ON job_listings USING GIN (search_vector)');
         }
