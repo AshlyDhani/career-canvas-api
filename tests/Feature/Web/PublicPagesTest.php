@@ -327,6 +327,23 @@ it('serves the policy pages and crawler files', function () {
         $this->get('/'.$policy)->assertOk()->assertSee('Last updated');
     }
 
+    // The site has no cookie banner, so neither page may promise a consent
+    // step. Both name Google's cookies and say where to switch them off.
+    config(['site.ga.measurement_id' => null, 'site.gtm_id' => null, 'site.page_cache_ttl' => 0]);
+    foreach (['privacy', 'cookies'] as $policy) {
+        $this->get('/'.$policy)
+            ->assertSee('Third party vendors, including Google, use cookies')
+            ->assertSee('https://adssettings.google.com', false)
+            ->assertDontSee('after you accept')
+            ->assertDontSee('your cookie choice')
+            ->assertDontSee('Google Analytics');
+    }
+
+    // Google Analytics is only mentioned while it is switched on.
+    config(['site.ga.measurement_id' => 'G-TEST123']);
+    $this->get('/privacy')->assertSee('Google Analytics');
+    $this->get('/cookies')->assertSee('Measuring visits');
+
     $this->get('/robots.txt')->assertOk()->assertSee('Sitemap:');
     $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
     $this->get('/ads.txt')->assertOk()->assertSee('google.com, pub-');

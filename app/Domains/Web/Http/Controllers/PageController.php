@@ -17,7 +17,7 @@ class PageController extends Controller
     private const POLICIES = [
         'privacy' => ['Privacy Policy', 'How :site collects, uses, stores and shares your personal information, and the choices you have over it.'],
         'terms' => ['Terms of Use', 'The terms that apply when you use :site as a job seeker or an employer, including listing accuracy and acceptable use.'],
-        'cookies' => ['Cookie Policy', 'What cookies :site uses, why we use them, and how to change your advertising cookie choice at any time.'],
+        'cookies' => ['Cookie Policy', 'What :site and its advertising partner store in your browser, why, and how to switch personalised ads off.'],
     ];
 
     public function policy(string $policy): View
