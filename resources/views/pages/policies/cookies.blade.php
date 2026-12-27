@@ -18,7 +18,11 @@
     <div class="prose-article">
       <h2>What this site stores</h2>
     <p>
-      Reading jobs, guides and company pages sets no cookies of our own. When you sign in, your
+      Reading jobs, guides and company pages sets one cookie of our own at most. It is named
+      <code>jz_alert_prompt</code> and is set when the box inviting you to job alerts is shown,
+      so that the box does not come back on every page. It holds a single word, nothing about
+      you, and it expires by itself: after about a month, or after a year once you have
+      subscribed. When you sign in, your
       browser keeps a sign-in token in its own storage so that you stay signed in, and the CV
       builder keeps your draft there so you do not lose your work. The account, employer and
       advertiser dashboards use a session cookie while you are signed in. None of these is used

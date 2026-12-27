@@ -45,7 +45,7 @@ it('keeps only the configured Pinpoint locations and reads the full posting', fu
     expect($job->title)->toBe('Commis Chef')
         ->and($job->company->name)->toBe('Princess Cruises')
         ->and($job->hub->slug)->toBe('cruise-ship')
-        ->and($job->location_label)->toBe('At sea')
+        ->and($job->location_label)->toBe('Cruise ship')
         ->and($job->salary_display)->toBe('USD 1,600 - 2,300 / month')
         ->and($job->description)->toContain('Key Responsibilities')
         ->and($job->eligibilityLabels->pluck('label')->all())->toBe(['Check nationality requirements']);

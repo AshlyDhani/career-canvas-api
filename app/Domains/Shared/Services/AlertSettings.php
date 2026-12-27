@@ -25,7 +25,10 @@ class AlertSettings
     public const CACHE_KEY = 'job_alerts.settings.v1';
 
     /** What an admin can set. */
-    public const FIELDS = ['enabled', 'send_hour', 'max_jobs', 'max_per_run', 'intro', 'promote_cv', 'whatsapp_channel_url'];
+    public const FIELDS = ['enabled', 'send_hour', 'max_jobs', 'max_per_run', 'intro', 'promote_cv', 'whatsapp_channel_url', 'popup', 'popup_days'];
+
+    /** The switches among them: saved even when off, so that off wins over a default of on. */
+    private const SWITCHES = ['enabled', 'promote_cv', 'popup'];
 
     /** Where a WhatsApp Channel invite link lives. */
     public const CHANNEL_URL_PATTERN = '#^https://(www\.)?whatsapp\.com/channel/[A-Za-z0-9_-]+/?$#';
@@ -59,7 +62,7 @@ class AlertSettings
     /**
      * The settings in force: the defaults with the saved values laid over them.
      *
-     * @return array{enabled: bool, send_hour: int, max_jobs: int, max_per_run: int, intro: ?string, promote_cv: bool, whatsapp_channel_url: ?string}
+     * @return array{enabled: bool, send_hour: int, max_jobs: int, max_per_run: int, intro: ?string, promote_cv: bool, whatsapp_channel_url: ?string, popup: bool, popup_days: int}
      */
     public function all(): array
     {
@@ -75,6 +78,8 @@ class AlertSettings
             'intro' => $text('intro'),
             'promote_cv' => filter_var($value('promote_cv'), FILTER_VALIDATE_BOOL),
             'whatsapp_channel_url' => $text('whatsapp_channel_url'),
+            'popup' => filter_var($value('popup'), FILTER_VALIDATE_BOOL),
+            'popup_days' => min(max((int) $value('popup_days'), 1), 365),
         ];
     }
 
@@ -86,7 +91,7 @@ class AlertSettings
         // A switch is always kept (off must win over a default of on). A text
         // or number left empty is dropped, which brings the default back.
         foreach ($data as $key => $value) {
-            if (in_array($key, ['enabled', 'promote_cv'], true)) {
+            if (in_array($key, self::SWITCHES, true)) {
                 $data[$key] = (bool) $value;
             } elseif (! filled($value)) {
                 unset($data[$key]);
@@ -101,7 +106,7 @@ class AlertSettings
 
         $this->forget();
 
-        // The WhatsApp Channel link is printed on the public pages.
+        // The WhatsApp Channel link and the popup are printed on the public pages.
         app(PageCache::class)->flush();
     }
 
@@ -153,6 +158,18 @@ class AlertSettings
     public function promoteCv(): bool
     {
         return $this->all()['promote_cv'];
+    }
+
+    /** Whether the public pages invite visitors to job alerts in a popup. */
+    public function popup(): bool
+    {
+        return $this->all()['popup'];
+    }
+
+    /** Days the popup stays away from a browser it has been shown in. */
+    public function popupDays(): int
+    {
+        return $this->all()['popup_days'];
     }
 
     /** The WhatsApp Channel invite link, or null when none (or not a channel link) is set. */

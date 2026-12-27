@@ -850,7 +850,7 @@ class SourceSeeder extends Seeder
                     'max_pages' => 4,
                     'max_jobs' => 150,
                     'request_delay_ms' => 400,
-                    'location' => 'At sea',
+                    'location' => 'Cruise ship',
                     // Keep everything EXCEPT postings that say they are not open to
                     // Zimbabweans (or are limited to other nationalities).
                     'exclude_text' => [
@@ -899,7 +899,7 @@ class SourceSeeder extends Seeder
                     'driver' => 'pinpoint',
                     'company' => 'Princess Cruises',
                     'locations' => ['GLOBAL'],
-                    'location' => 'At sea',
+                    'location' => 'Cruise ship',
                     'eligibility' => 'Check nationality requirements',
                 ],
             ],
@@ -928,7 +928,7 @@ class SourceSeeder extends Seeder
                     'page_size' => 50,
                     'max_jobs' => 150,
                     'request_delay_ms' => 400,
-                    'location' => 'At sea',
+                    'location' => 'Cruise ship',
                     'eligibility' => 'Check nationality requirements',
                 ],
             ],
@@ -950,7 +950,7 @@ class SourceSeeder extends Seeder
                     'employer_site' => true,
                     'driver' => 'workday',
                     'country' => 'Maritime',
-                    'location' => 'At sea',
+                    'location' => 'Cruise ship',
                     'eligibility' => 'Check nationality requirements',
                 ],
             ],
@@ -973,7 +973,7 @@ class SourceSeeder extends Seeder
                     'link_selector' => "//a[starts-with(@href,'https://shipjobs.carnival.com/job/')]",
                     'max_pages' => 1,
                     'company' => 'Carnival Cruise Line',
-                    'location' => 'At sea',
+                    'location' => 'Cruise ship',
                     'eligibility' => 'Check nationality requirements',
                     'detail_selectors' => [
                         'title' => "//div[contains(@class,'job-position-page')]//div[contains(@class,'job-name')]",

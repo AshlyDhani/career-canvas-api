@@ -191,7 +191,11 @@ final class JobBody
             PREG_OFFSET_CAPTURE,
         );
         foreach ($found[0] as [, $offset]) {
-            if (self::isTopLevel(substr($html, 0, $offset))) {
+            $before = substr($html, 0, $offset);
+
+            // Not under another heading: "Requirements" stays with the
+            // "Essential requirements" line that follows it.
+            if (self::isTopLevel($before) && preg_match('/<\/h[1-6]\s*>\s*$/i', $before) !== 1) {
                 $place($offset, self::AT_HEADING);
             }
         }

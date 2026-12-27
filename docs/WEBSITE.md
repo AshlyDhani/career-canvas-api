@@ -121,11 +121,24 @@ such as a flight search). Where a partner or client supplied posters or
 banners, use them, matched to the page's audience: a card is only for when
 there is a logo or text and nothing else. A card with no picture is drawn as
 a poster all the same: a coloured background ("Poster background" on the
-promotion: `Promotion::THEMES`), the logo on a white plate, a large headline
+promotion: `Promotion::THEMES`), the logo on a white plate, the headline
 and a button. A long thin logo (a wordmark) stands for the partner's name; a
-square one is a mark with no name in it, so the name is printed beside it. Every promotion, ours included, carries the one label
-"Sponsored". A widget can have a small caption above it saying what it is
-("Book your next flight": "Words with the widget" on the promotion).
+square one is a mark with no name in it, so the name is printed with the
+headline. Every promotion, ours included, carries the one label "Sponsored".
+A widget has a one-line caption above it saying what it is ("Book your next
+flight": "Words with the widget" on the promotion).
+
+Our own adverts are kept short and to the point: a card is one line in a wide
+position (logo, headline, button, about as tall as a banner) and a short
+stack in a narrow one. The headline is the advert. The line of text under it
+is optional, the starter set has none, and when there is one it is held to
+one line (two in a narrow position). Such a card has three looks
+(`Promotion::LOOKS`: the theme's colours across the strip, a light card with
+the colours behind the logo, a dark strip with a slanted block of colour),
+and they take turns in the position like a partner's posters do: one card is
+there three times, once in each look. The words change with the look: a card
+can have two more headlines ("More headlines", `more_headlines`) and says the
+next one each time it comes round (`Promotion::headlineFor`).
 
 `App\Domains\Admin\Services\Promotions::fill()` decides, per position and
 per page render, what a position shows:
@@ -166,10 +179,13 @@ per page render, what a position shows:
   every Trip.com widget does once it has built its search box, so the frame
   is shown only then (`fillFrame` in `resources/js/app.js`). Until then, and
   for good if that has not happened within half a minute, the position shows
-  our own advert for the same offer, drawn as a poster with the partner's
-  name and a button, a normal affiliate link ("If the widget does not load"
-  on the promotion). A partner whose widget gives no such sign would simply
-  never replace that advert.
+  the partner's own poster at the widget's size (Trip.com's photo and logo
+  for that search box, `public/images/partners/trip/`, the "Picture" and
+  "Second size" of the promotion) with the button over it, a normal
+  affiliate link. So a Trip.com position shows Trip.com's artwork whether or
+  not the search box loads, and nothing moves when it does. A widget with no
+  poster on file gets the partner's name on a background of ours. A partner
+  whose widget gives no such sign would simply never replace the poster.
 - **No advert size in a picture's attributes.** Ad blockers hide pictures by
   their attributes: Brave's Shields hide any `<img width="728" height="90">`,
   whatever it shows and wherever it is served from, which left the position
@@ -202,6 +218,10 @@ per page render, what a position shows:
   as shown, so they do not come up again lower on the page. A widget never
   shares; a client's booked posters share only with that client's other
   booked ones.
+- A promotion can be kept out of named positions ("Never in these
+  positions", `not_positions`), for an advert whose shape sits badly in one
+  place: Unicaf's landscape posters are kept out of `home_top`, the position
+  under the home page's hero.
 - Promotions can be limited to hubs or categories; pages say what they are
   about with `Promotions::context($hub, $category)`.
 
@@ -228,6 +248,8 @@ The scholarship site link in the menu and footer is `SITE_SCHOLARSHIPS_URL`
   (every page is identical for every visitor) and adds the page cache.
 - `app/Domains/Web`: controllers, the page cache middleware and view helpers
   (`JobBody` renders descriptions, `ApplyRoute` decides what Apply does,
+  `ApplySection` moves a description's own "How to apply" section into the
+  apply box so a job page says it once,
   `Seo` builds head bundles, `SiteData` holds shared facets).
 - `resources/views`: `layouts/app.blade.php`, `components/*`, `pages/*`.
 - `resources/css/app.css`, `resources/js/app.js`: Tailwind 4 and Alpine.js,

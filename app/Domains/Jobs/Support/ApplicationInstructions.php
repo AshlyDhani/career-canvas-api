@@ -132,7 +132,7 @@ final class ApplicationInstructions
      * Whether the block actually tells the candidate something - an address to
      * write to, a link, a number to call, or enough prose to be worth reading.
      */
-    private static function isActionable(string $text): bool
+    public static function isActionable(string $text): bool
     {
         if (preg_match(self::CLICK_THROUGH, $text) === 1) {
             return false;
@@ -144,7 +144,7 @@ final class ApplicationInstructions
             || mb_strlen($text) >= self::SUBSTANTIVE_LENGTH;
     }
 
-    private static function isHeading(string $line): bool
+    public static function isHeading(string $line): bool
     {
         if (mb_strlen($line) > self::HEADING_MAX_LENGTH) {
             return false;

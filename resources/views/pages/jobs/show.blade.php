@@ -104,10 +104,11 @@
                     <div class="mt-3">
                         {{-- The flyer picture or PDF notice that came with the vacancy. --}}
                         <x-job-flyer :job="$job" />
-                        @if (filled($job->description))
-                            {{-- A long description gets an ad in its middle (two when it is very long):
+                        @if (filled($apply->description))
+                            {{-- The description, without the "How to apply" section the apply box prints below.
+                                 A long one gets an ad in its middle (two when it is very long):
                                  above a heading where there is one, never inside a sentence. --}}
-                            @foreach (\App\Domains\Web\Support\JobBody::parts($job->description) as $bodyPart)
+                            @foreach (\App\Domains\Web\Support\JobBody::parts($apply->description) as $bodyPart)
                                 @unless ($loop->first)
                                     <x-ad-slot variant="native" position="job_description" class="my-8" data-test="description-ad" />
                                 @endunless
@@ -171,10 +172,11 @@
                         <p class="mt-1.5 text-sm text-muted-foreground">{{ $apply->explainer($company) }}</p>
 
                         @if ($apply->method === 'instructions')
-                            @if ($apply->text !== '')
-                                <div class="mt-4 whitespace-pre-line rounded-xl border border-border/70 bg-card p-4 text-sm leading-relaxed text-foreground">{{ $apply->text }}</div>
+                            {{-- The employer's own instructions, laid out as they wrote them. --}}
+                            @if ($apply->html !== '')
+                                <div class="prose-job prose-apply mt-4 rounded-xl border border-border/70 bg-card p-5" data-test="apply-instructions">{!! $apply->html !!}</div>
                             @endif
-                            @if ($apply->emails || $apply->links)
+                            @if ($apply->emails || $apply->links || $apply->advertUrl)
                                 <div class="mt-4 flex flex-wrap gap-2">
                                     @foreach ($apply->emails as $email)
                                         <a href="mailto:{{ $email }}?subject={{ rawurlencode('Application: '.$job->title) }}" class="inline-flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-sm font-bold text-lime-foreground transition-all hover:brightness-105 active:scale-[0.98]">
@@ -186,6 +188,12 @@
                                             <x-icon name="external-link" /> {{ count($apply->links) > 1 ? 'Application link '.($i + 1) : 'Open application link' }}
                                         </a>
                                     @endforeach
+                                    {{-- No address or link in the instructions (or one the source hides): the advert has it. --}}
+                                    @if ($apply->advertUrl)
+                                        <a href="{{ $apply->advertUrl }}" target="_blank" rel="noopener noreferrer nofollow" data-test="apply-advert" class="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-brand hover:text-brand">
+                                            <x-icon name="external-link" /> {{ $apply->advertLabel($job->source_url) }}
+                                        </a>
+                                    @endif
                                 </div>
                             @endif
                         @elseif ($apply->method === 'external')
@@ -309,15 +317,6 @@
                         <a href="{{ route('companies.show', $job->company->slug) }}" class="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-brand hover:text-brand">
                             <x-icon name="building-2" /> More jobs at {{ $company }}
                         </a>
-                    @endif
-                    @if ($job->source_name)
-                        <p class="mt-4 text-xs text-muted-foreground">Source:
-                            @if ($job->source_url && preg_match('#^https?://#i', $job->source_url))
-                                <a href="{{ $job->source_url }}" target="_blank" rel="noopener noreferrer nofollow" class="font-semibold text-foreground underline-offset-4 hover:underline">{{ $job->source_name }}</a>
-                            @else
-                                <span class="font-semibold text-foreground">{{ $job->source_name }}</span>
-                            @endif
-                        </p>
                     @endif
                 </div>
 

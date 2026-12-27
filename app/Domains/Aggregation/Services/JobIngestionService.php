@@ -190,7 +190,7 @@ class JobIngestionService
     {
         $city = trim(explode(',', (string) $label)[0]);
 
-        if ($city === '' || strcasecmp($city, 'Remote') === 0 || strcasecmp($city, 'At sea') === 0) {
+        if ($city === '' || strcasecmp($city, 'Remote') === 0 || in_array(strtolower($city), ['cruise ship', 'at sea'], true)) {
             return null;
         }
 

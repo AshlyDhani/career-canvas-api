@@ -252,7 +252,8 @@ it('prints the stand-in with the AdSense unit waiting behind it', function () {
         ->and(substr_count($html, 'data-partner-slot="'.$promotion->id.'" data-standin'))->toBe($pairs)
         ->and(substr_count($html, 'class="h-0 overflow-hidden" data-unit-box'))->toBe($pairs)
         ->and(substr_count($html, 'class="ad-unit'))->toBe($pairs)
-        ->and(substr_count($html, 'Shown until the Google ad loads'))->toBe($pairs)
+        // A card with no photo is there once in each of its looks, which take turns.
+        ->and(substr_count($html, 'Shown until the Google ad loads'))->toBe($pairs * Promotion::LOOKS)
         // The unit behind a stand-in takes its space only once filled: nothing is reserved for it.
         ->and($html)->not->toContain('min-h-[90px]');
 
@@ -361,15 +362,96 @@ it('prints our own site as a normal link, drawn as a poster', function () {
         ->not->toContain('From our network')
         ->toContain('href="https://scholarships.example/" target="_blank" rel="noopener"')
         ->not->toContain('/go/')
-        // No photo, so it is drawn as a poster: its background, the logo on a white plate, a large headline.
+        // No photo, so it is drawn as a slim poster: its background, the logo on a white plate, the headline.
         ->toContain('bg-[linear-gradient(135deg,#0b1730_0%,#5a0f2b_50%,#c8102e_100%)]')
         ->toContain('<img src="/images/partners/unistudy/logo.png" alt="Unistudy China" style="aspect-ratio: 300 / 43"')
-        ->toContain('font-display text-2xl font-semibold')
-        ->toContain('Study abroad on a scholarship')
+        ->toContain('font-display text-base font-semibold leading-snug tracking-tight @xl:text-lg">Study abroad on a scholarship</span>')
+        // The headline is the advert: the line of text under it is held to one line, two in a narrow position.
+        ->toContain('line-clamp-2 text-xs leading-snug text-white/75 @xl:line-clamp-1">Scholarships are available.</span>')
         // With no logo either, the partner's name and an icon take its place.
         ->toContain('data-partner-slot="'.$plain->id.'"')
         ->toContain('bg-[linear-gradient(135deg,#042f2e_0%,#0f766e_55%,#10b981_100%)]')
         ->toContain('Other Site');
+});
+
+it('keeps a promotion out of the positions it is kept out of', function () {
+    $poster = Promotion::factory()->image()->create(['partner' => 'Unicaf', 'width' => 800, 'height' => 419, 'not_positions' => ['home_top']]);
+
+    expect($poster->fits('home_top', 'leaderboard'))->toBeFalse()
+        ->and($poster->fits('home_middle', 'leaderboard'))->toBeTrue();
+
+    // Never there, however often the page is made: with nothing else to show, AdSense has the position.
+    foreach (range(1, 20) as $run) {
+        $page = newPage();
+
+        expect($page->fill('home_top', 'leaderboard')['promotion'])->toBeNull()
+            ->and($page->fill('home_middle', 'leaderboard')['promotion']->id)->toBe($poster->id);
+    }
+
+    $html = $this->get('/')->assertOk()->getContent();
+    $top = strpos($html, 'data-ad-slot="1000000001"');
+
+    expect($top)->not->toBeFalse()
+        ->and($top)->toBeLessThan(strpos($html, 'data-partner-slot="'.$poster->id.'"'));
+});
+
+it('shows a card with no photo in three looks, which take turns', function () {
+    $card = Promotion::factory()->own()->create([
+        'partner' => 'Semita Print',
+        'headline' => 'Printing, signage and branding in Harare',
+        'more_headlines' => ['Business signage and vehicle branding', 'Large format printing, with design support'],
+        'body' => null,
+        'image_path' => 'images/partners/semitaprint/logo.png',
+        'width' => 555,
+        'height' => 523,
+        'theme' => 'carbon',
+    ]);
+    $photo = Promotion::factory()->make(['image_path' => 'images/partners/unicaf/unicaf-6.jpg', 'width' => 800, 'height' => 419]);
+
+    expect($card->isSlimPoster())->toBeTrue()
+        ->and($photo->isSlimPoster())->toBeFalse()
+        ->and(Promotion::factory()->image()->make()->isSlimPoster())->toBeFalse();
+
+    $box = view('partials.promotion-box', ['promotion' => $card, 'rotation' => [$card]])->render();
+
+    // One card, three turns, a different look each: the colours across the strip,
+    // a light card with the colours behind the logo, a dark strip with a slanted block.
+    expect(substr_count($box, 'data-turn="'.$card->id.'"'))->toBe(3)
+        // The words change with the look: each turn says the next headline, the main one first.
+        ->and(substr_count($box, 'Printing, signage and branding in Harare'))->toBe(1)
+        ->and(substr_count($box, 'Business signage and vehicle branding'))->toBe(1)
+        ->and(substr_count($box, 'Large format printing, with design support'))->toBe(1)
+        ->and(strpos($box, 'Printing, signage and branding in Harare'))->toBeLessThan(strpos($box, 'Business signage and vehicle branding'))
+        ->and(strpos($box, 'Business signage and vehicle branding'))->toBeLessThan(strpos($box, 'Large format printing, with design support'))
+        ->and(substr_count($box, 'border border-border bg-surface text-left text-ink'))->toBe(1)
+        ->and(substr_count($box, 'rounded-xl text-left text-white bg-ink h-full'))->toBe(1)
+        ->and(substr_count($box, 'rounded-xl text-left text-white bg-[linear-gradient(135deg,#0b0d12_0%,#1c2733_50%,#2e86ab_100%)] h-full'))->toBe(1)
+        // The light look's button is in the theme's colour.
+        ->and($box)->toContain('group-hover:brightness-110 @xl:self-center bg-[#1f6f8f]')
+        // Only the first shows; the others wait their turn.
+        ->and(substr_count($box, 'aria-hidden="true" inert'))->toBe(2);
+
+    // Two cards of a partner: each has a turn, and the three turns still have three looks.
+    $second = Promotion::factory()->own()->create(['partner' => 'Semita Print', 'headline' => 'Branding for your team', 'body' => null]);
+    $both = view('partials.promotion-box', ['promotion' => $card, 'rotation' => [$card, $second]])->render();
+
+    expect(substr_count($both, 'data-turn="'.$card->id.'"'))->toBe(2)
+        ->and(substr_count($both, 'data-turn="'.$second->id.'"'))->toBe(1)
+        // The card that comes round twice says its first two headlines; one with a single headline repeats it.
+        ->and(substr_count($both, 'Printing, signage and branding in Harare'))->toBe(1)
+        ->and(substr_count($both, 'Business signage and vehicle branding'))->toBe(1)
+        ->and($both)->not->toContain('Large format printing, with design support')
+        ->and($second->headlines())->toBe(['Branding for your team'])
+        ->and($second->headlineFor(2))->toBe('Branding for your team')
+        ->and(substr_count($both, 'border border-border bg-surface text-left text-ink'))->toBe(1);
+
+    // With taking turns switched off it keeps one look.
+    config(['site.ads.rotation' => 1]);
+
+    expect(view('partials.promotion-box', ['promotion' => $card, 'rotation' => [$card]])->render())
+        ->not->toContain('data-turns')
+        ->toContain('Printing, signage and branding in Harare')
+        ->not->toContain('Business signage and vehicle branding');
 });
 
 it('prints the name beside a square logo, which has no name in it', function () {
@@ -385,7 +467,7 @@ it('prints the name beside a square logo, which has no name in it', function () 
     expect(view('partials.promotion', ['promotion' => $mark])->render())
         ->toContain('bg-[linear-gradient(135deg,#0b0d12_0%,#1c2733_50%,#2e86ab_100%)]')
         ->toContain('<img src="/images/partners/semitaprint/logo.png" alt="Semita Print" style="aspect-ratio: 555 / 523"')
-        ->toContain('font-display text-lg font-semibold leading-tight tracking-tight">Semita Print</span>')
+        ->toContain('tracking-[0.18em] text-white/70">Semita Print</span>')
         ->toContain('Printing, signage and branding in Harare');
 });
 
@@ -507,6 +589,8 @@ it('prints a banner in both its sizes, and a widget as a box the browser fills',
         'body' => 'Compare fares and book in minutes',
         'cta' => 'Search flights',
         'target_url' => 'https://partner.example/flights?partner=1',
+        'image_path' => 'images/partners/trip/flights-wide.jpg',
+        'narrow_image_path' => 'images/partners/trip/flights-box.jpg',
         'positions' => ['home_middle'],
     ]);
 
@@ -527,11 +611,15 @@ it('prints a banner in both its sizes, and a widget as a box the browser fills',
         // Its two sizes, for the browser to fit to the position: a widget is never squeezed.
         ->toContain('data-size="900x200"')
         ->toContain('data-size-narrow="364x364"')
-        // Underneath, what shows while it loads or when a blocker stops it.
-        // Above it, what it is in our own words; underneath, the same line as a link.
+        // Above it, what it is, in one line of our own words and nothing more.
         ->toContain('Search flights with the partner')
-        ->toContain('Compare fares and book in minutes')
+        ->not->toContain('Compare fares and book in minutes')
+        // Underneath, what shows while it loads or when a blocker stops it: the
+        // partner's own poster at the widget's size, wide and box, as a link.
         ->toContain('href="/go/'.$widget->id.'" target="_blank" rel="sponsored nofollow noopener" class="group absolute inset-0')
+        ->toContain('<img src="/images/partners/trip/flights-wide.jpg"')
+        ->toContain('<img src="/images/partners/trip/flights-box.jpg"')
+        ->not->toMatch('/<img src="\/images\/partners\/trip\/[^>]*\s(?:width|height)="/')
         // A widget has the whole width of its position.
         ->toContain('px-0 py-4" data-partner-slot="'.$widget->id.'"')
         ->not->toContain('<iframe');
@@ -655,7 +743,28 @@ it('installs the starter set once and leaves edited ones alone', function () {
         ->and($trip['trip-flights-tall']->placedIn())->toBe(['sidebar'])
         // Each says what it is ("Book your next flight") and has a link for when it cannot load.
         ->and($trip['trip-flights']->headline)->toBe('Book your next flight')
-        ->and($trip->every(fn (Promotion $promotion) => filled($promotion->headline) && filled($promotion->body) && str_starts_with((string) $promotion->target_url, 'https://www.trip.com/')))->toBeTrue();
+        ->and($trip->every(fn (Promotion $promotion) => filled($promotion->headline) && str_starts_with((string) $promotion->target_url, 'https://www.trip.com/')))->toBeTrue();
+
+    // A card or a widget of ours is a headline and a button: no line of text under it.
+    expect(Promotion::whereNotNull('body')->count())->toBe(0);
+
+    // Each of our own cards has three headlines, one for each look it takes turns through.
+    expect(Promotion::whereNotNull('more_headlines')->pluck('code')->sort()->values()->all())->toBe(['semitaprint-branding', 'semitaprint-teams', 'unistudy-graduates', 'unistudy-scholarships'])
+        ->and(Promotion::where('code', 'unistudy-scholarships')->first()->headlines())->toBe(['Study abroad on a scholarship', 'Scholarships of up to 100%', 'Degrees in China, India, Cyprus and the UK'])
+        ->and(Promotion::whereNotNull('more_headlines')->get()->every(fn (Promotion $promotion) => count($promotion->headlines()) === Promotion::LOOKS))->toBeTrue();
+
+    // Trip.com's own poster stands behind each search box, the wide one and the box.
+    expect($trip->map(fn (Promotion $promotion) => [$promotion->image_path, $promotion->narrow_image_path])->all())->toBe([
+        'trip-flights' => ['images/partners/trip/flights-wide.jpg', 'images/partners/trip/flights-box.jpg'],
+        'trip-hotels' => ['images/partners/trip/hotels-wide.jpg', 'images/partners/trip/hotels-box.jpg'],
+        'trip-flights-tall' => ['images/partners/trip/flights-tall.jpg', null],
+    ]);
+
+    // Unicaf's landscape posters stay out of the position under the home page's hero, and only they do.
+    expect(Promotion::whereNotNull('not_positions')->pluck('partner')->unique()->all())->toBe(['Unicaf'])
+        ->and(Promotion::where('partner', 'Unicaf')->get()->every(fn (Promotion $promotion) => $promotion->not_positions === ['home_top']
+            && ! $promotion->fits('home_top', 'leaderboard')))->toBeTrue()
+        ->and(Promotion::where('code', 'unicaf-million')->first()->fits('home_middle', 'leaderboard'))->toBeTrue();
 
     // Every picture they use is in the banner library that ships with the site.
     Promotion::all()->flatMap(fn (Promotion $promotion) => array_filter([$promotion->image_path, $promotion->narrow_image_path]))
@@ -708,7 +817,7 @@ it('installs the starter set once and leaves edited ones alone', function () {
 it('lists the banner library for the picture picker', function () {
     $library = PromotionResource::library();
 
-    expect(array_keys($library))->toBe(['Unistudy China', 'Semita Print', 'Unicaf', 'InterServer'])
+    expect(array_keys($library))->toBe(['Unistudy China', 'Semita Print', 'Unicaf', 'InterServer', 'Trip.com'])
         ->and($library['Unicaf']['images/partners/unicaf/unicaf-6.jpg'])->toBe('Boost your employability prospects (800 x 419)');
 
     foreach ($library as $files) {
@@ -773,6 +882,21 @@ it('manages promotions in the admin panel', function () {
     expect($banner->fresh())->is_active->toBeFalse()->weight->toBe(5)->width->toBe(728)
         ->is_booked->toBeTrue()->positions->toBe(['home_top'])
         ->placedIn()->toBe(['leaderboard']);
+
+    // A card opens with its other headlines and keeps them when it is saved; a
+    // promotion can be kept out of a position.
+    $card = Promotion::where('code', 'semitaprint-branding')->firstOrFail();
+
+    Livewire::test(EditPromotion::class, ['record' => $card->getRouteKey()])
+        ->assertFormSet(['headline' => 'Printing, signage and branding in Harare'])
+        ->fillForm(['weight' => 4, 'not_positions' => ['home_top']])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($card->fresh())->weight->toBe(4)
+        ->not_positions->toBe(['home_top'])
+        ->more_headlines->toBe(['Business signage and vehicle branding', 'Large format printing, with design support'])
+        ->and($card->fresh()->fits('home_top', 'leaderboard'))->toBeFalse();
 
     // What a kind needs is asked for.
     Livewire::test(CreatePromotion::class)

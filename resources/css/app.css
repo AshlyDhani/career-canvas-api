@@ -483,3 +483,22 @@
     font-style: italic;
   }
 }
+
+/*
+ * The employer's "How to apply" section inside the apply box on a job page:
+ * the same markup as the description, in the main text colour. Written outside
+ * a layer so that it wins over prose-job, which it is always used with.
+ */
+.prose-apply {
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+.prose-apply > :last-child {
+  margin-bottom: 0;
+}
+.prose-apply h2,
+.prose-apply h3,
+.prose-apply h4 {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}

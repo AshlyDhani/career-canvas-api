@@ -26,6 +26,26 @@ Rules the screens keep to:
 - Stopping a subscriber keeps the row (marked unsubscribed), so a later import
   cannot re-add them by accident. Delete removes the row and its history.
 
+## The popup on the site
+
+Besides the box in the footer, the pages people read (home, job listings, job
+pages, companies, categories, articles, FAQs) invite visitors to job alerts in
+a popup (`resources/views/partials/alert-prompt.blade.php`, `alertPrompt` in
+`resources/js/app.js`).
+
+- It opens after 15 seconds on a page, or once the visitor has scrolled 40% of
+  the way down it (never in the first 4 seconds), and never over another dialog
+  or while they are typing. Signed-in employers and admins do not get it.
+- It takes the email address or WhatsApp number, then hands over to the same
+  preferences dialog as the footer box. On a job, category or hub page that
+  hub and category are already ticked.
+- Showing it sets the cookie `jz_alert_prompt` in the visitor's browser, so it
+  is not shown again on every page: for 30 days by default, and for a year once
+  they subscribe (from the popup or the footer). The Cookie Policy page names
+  this cookie; keep the two in step.
+- Admin, People, Newsletter, "Popup on the site": the on/off switch and the
+  number of days. Server defaults: `JOB_ALERTS_POPUP`, `JOB_ALERTS_POPUP_DAYS`.
+
 ## How the sending works
 
 `subscribers:send-digest` (the schedule runs it **every hour** with

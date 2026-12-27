@@ -59,7 +59,7 @@
     <div class="relative mx-auto max-w-5xl px-6 pb-12 pt-16 text-center lg:pt-20">
         <h1 class="animate-fade-up font-display text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl">Find Jobs in Zimbabwe</h1>
         <p class="animate-fade-up stagger-1 mx-auto mt-5 text-lg text-white/60">
-            Search {{ $totalJobs > 0 ? number_format($totalJobs).' live' : 'the latest' }} vacancies across Zimbabwe, remote and at sea.
+            Search {{ $totalJobs > 0 ? number_format($totalJobs).' live' : 'the latest' }} vacancies across Zimbabwe, remote and on cruise ships.
         </p>
 
         <form action="/jobs" method="get" role="search" aria-label="Job search"

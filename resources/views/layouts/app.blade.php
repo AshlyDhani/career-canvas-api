@@ -252,22 +252,23 @@
 
     @include('partials.account-dialog')
     @include('partials.alert-dialog')
+    {{-- The job alerts popup: on the pages people read, and only while it is switched on (admin, Newsletter). --}}
+    @if (request()->routeIs('home', 'jobs.index', 'jobs.show', 'hub', 'hub.*', 'categories', 'companies.*', 'blog.*', 'faq') && app(\App\Domains\Shared\Services\AlertSettings::class)->popup())
+        @include('partials.alert-prompt')
+    @endif
 
     <footer class="relative overflow-hidden bg-ink text-white">
         <div class="pointer-events-none absolute inset-0" aria-hidden="true">
             <div class="absolute -top-48 left-1/2 size-[520px] -translate-x-1/2 rounded-full bg-[#1a4a8a]/25 blur-[120px]"></div>
         </div>
 
-        <div class="relative mx-auto max-w-7xl px-6 pb-8 pt-12">
+        <div class="relative mx-auto max-w-7xl px-6 pb-6 pt-10">
             {{-- Job alerts by email or WhatsApp. The preferences are chosen in the alerts dialog. --}}
             <section aria-labelledby="footer-alerts-title" x-data="alertSignup"
-                     class="flex flex-col gap-5 rounded-2xl border border-white/10 bg-white/[0.04] p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:px-7">
-                <div class="flex min-w-0 items-center gap-4">
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-lime/10 text-lime ring-1 ring-lime/30"><x-icon name="bell" class="size-5" /></span>
-                    <div class="min-w-0">
-                        <h2 id="footer-alerts-title" class="font-display text-lg font-semibold leading-tight tracking-tight text-white">Get only the jobs that fit you</h2>
-                        <p class="mt-1 text-sm text-white/55">Choose your fields and cities. Free alerts by email or WhatsApp.</p>
-                    </div>
+                     class="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:px-6">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-lime/10 text-lime ring-1 ring-lime/30"><x-icon name="bell" class="size-4" /></span>
+                    <h2 id="footer-alerts-title" class="min-w-0 font-display text-lg font-semibold leading-tight tracking-tight text-white">Get job alerts</h2>
                 </div>
 
                 <div class="min-w-0 lg:w-[34rem] lg:shrink-0">
@@ -304,10 +305,10 @@
                 </div>
             </section>
 
-            <div class="mt-10 grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-12">
+            <div class="mt-8 grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-12">
                 <div class="col-span-2 md:col-span-5">
                     <img src="/logo-light.png" alt="{{ $siteName }}" width="1595" height="277" class="h-8 w-auto" loading="lazy">
-                    <p class="mt-3 max-w-xs text-sm leading-relaxed text-white/50">Jobs in Zimbabwe, remote roles and cruise ship contracts. Free for job seekers.</p>
+                    <p class="mt-3 max-w-xs text-sm leading-relaxed text-white/50">Jobs in Zimbabwe, remote roles and cruise ship contracts.</p>
                     @if (config('site.contact_email') || config('site.contact_phone'))
                         <div class="mt-4 flex flex-col items-start gap-2.5">
                             @if (config('site.contact_email'))
@@ -338,7 +339,7 @@
 
             {{-- One quiet line of the busiest searches keeps every category and city page a click from any page. --}}
             @if ($footerPopular->isNotEmpty())
-                <p class="mt-9 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/10 pt-6 text-xs text-white/40">
+                <p class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/10 pt-5 text-xs text-white/40">
                     <span class="font-semibold uppercase tracking-[0.18em]">Popular</span>
                     @foreach ($footerPopular as [$label, $href])
                         <a href="{{ $href }}" class="transition-colors hover:text-white">{{ $label }}</a>
@@ -347,7 +348,7 @@
                 </p>
             @endif
 
-            <div class="mt-6 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
+            <div class="mt-5 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
                 <span class="text-xs text-white/40">© {{ date('Y') }} {{ $siteName }}. All rights reserved.</span>
 
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-3">

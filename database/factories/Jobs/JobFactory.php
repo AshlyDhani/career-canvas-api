@@ -120,7 +120,7 @@ class JobFactory extends Factory
     {
         return $this->state(fn () => [
             'hub_id' => self::hubId(HubSlug::CruiseShip),
-            'location_label' => 'At sea',
+            'location_label' => 'Cruise ship',
             'location_id' => null,
             'cruise_line' => fake()->randomElement(['Royal Caribbean', 'Carnival', 'MSC Cruises']),
             'cruise_contract_duration' => fake()->randomElement(['4 months', '6 months', '8 months']),

@@ -369,7 +369,7 @@ class ApiSourceScraper implements SourceScraper
      *
      * Config: `company` (display name), optional `locations` (posting location
      * names to keep, e.g. ["GLOBAL"]: Princess repeats each role once per
-     * regional hiring partner), `location` (label, default "At sea"),
+     * regional hiring partner), `location` (label, default "Cruise ship"),
      * `eligibility` (label stored on every kept posting).
      *
      * @return array<int, NormalizedListing|null>
@@ -415,7 +415,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: (string) ($config['eligibility'] ?? ''),
                 id: 'pinpoint-'.($j['id'] ?? ''),
                 raw: ['ats' => 'pinpoint', 'requisition' => $j['job']['requisition_id'] ?? null],
-                location: (string) ($config['location'] ?? 'At sea'),
+                location: (string) ($config['location'] ?? 'Cruise ship'),
             );
         }
 
@@ -511,7 +511,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: (string) ($config['eligibility'] ?? ''),
                 id: 'phenom-'.($j['jobSeqNo'] ?? $j['jobId'] ?? ''),
                 raw: ['ats' => 'phenom', 'brand' => $j['brand'] ?? null],
-                location: (string) ($config['location'] ?? 'At sea'),
+                location: (string) ($config['location'] ?? 'Cruise ship'),
             );
 
             if ($listing === null) {
@@ -595,7 +595,7 @@ class ApiSourceScraper implements SourceScraper
                 eligibility: (string) ($config['eligibility'] ?? ''),
                 id: 'workday-'.($d['jobReqId'] ?? $path),
                 raw: ['ats' => 'workday', 'path' => $path],
-                location: (string) ($config['location'] ?? 'At sea'),
+                location: (string) ($config['location'] ?? 'Cruise ship'),
             );
         }
 

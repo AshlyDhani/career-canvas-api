@@ -51,7 +51,7 @@ final readonly class FlyerContent
         if ($location === '') {
             $location = match ($hub) {
                 HubSlug::Remote->value => 'Remote',
-                HubSlug::CruiseShip->value => 'At sea',
+                HubSlug::CruiseShip->value => 'Cruise ship',
                 default => '',
             };
         }

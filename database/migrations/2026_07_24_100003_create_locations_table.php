@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Normalised places used for location filtering (the frontend filters by city;
  * see `cityOf()` in src/lib/site-data.ts). Zimbabwe cities carry a province;
- * cross-hub places (e.g. cruise "At sea") may leave province/country null.
+ * cross-hub places (e.g. cruise "Cruise ship") may leave province/country null.
  * A job also stores a denormalised `location_label` for display, so remote /
  * cruise listings that have no fixed city still render.
  */

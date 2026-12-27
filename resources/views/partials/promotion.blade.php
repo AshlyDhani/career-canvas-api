@@ -63,25 +63,18 @@
         version where the position is wide enough for it, else the narrow
         one, else the nearest scaled down whole. The height kept here is a
         first guess, so the page moves as little as possible. The frame is
-        made when the box is near the viewport, on top of the advert below,
+        made when the box is near the viewport, on top of the poster below,
         and is only shown once the widget has really drawn itself: a frame
         can load and stay a blank panel. Until then, and for good if it
-        never draws or a blocker stops it, the advert below is the advert.
+        never draws or a blocker stops it, the poster below is the advert:
+        the partner's own artwork (its photo and logo) at the widget's size,
+        with a button, so the position looks the same either way.
     --}}
     @if (filled($promotion->headline))
-        {{-- What the widget is, in our own words: a search box in a frame does not say. --}}
-        <div class="mb-3 flex justify-center px-4">
-            <div class="flex items-center gap-3 text-left">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <x-icon :name="$promotion->icon ?: 'search'" class="size-5" />
-                </span>
-                <span class="min-w-0">
-                    <span class="block font-display text-base font-semibold leading-tight tracking-tight text-foreground">{{ $promotion->headline }}</span>
-                    @if ($promotion->body)
-                        <span class="mt-0.5 block text-xs leading-snug text-muted-foreground">{{ $promotion->body }}</span>
-                    @endif
-                </span>
-            </div>
+        {{-- What the widget is, in one line: a search box in a frame does not say. --}}
+        <div class="mb-2 flex items-center justify-center gap-2 px-4 text-foreground">
+            <x-icon :name="$promotion->icon ?: 'search'" class="size-4 shrink-0 text-brand" />
+            <span class="min-w-0 font-display text-sm font-semibold leading-tight tracking-tight">{{ $promotion->headline }}</span>
         </div>
     @endif
     <div class="partner-frame relative mx-auto h-[var(--hn)] w-full max-w-[var(--wn)] overflow-hidden rounded-lg @2xl:h-[var(--hw)] @2xl:max-w-[var(--ww)]"
@@ -90,23 +83,25 @@
          data-embed-narrow="{{ $hasNarrow ? $promotion->narrow_embed_url : $promotion->embed_url }}" data-size-narrow="{{ $hasNarrow ? ((int) $promotion->narrow_width ?: '').'x'.(int) $promotion->narrow_height : ((int) $promotion->width ?: '').'x'.(int) $promotion->height }}"
          data-title="{{ $promotion->name }}">
         @if ($fallback)
-            {{-- Our own advert for the same offer, drawn as a poster: side by side in a wide box, stacked in a square or tall one. --}}
-            <a href="{{ $promotion->href() }}" target="_blank" rel="{{ $promotion->rel() }}" class="group absolute inset-0 isolate @container overflow-hidden bg-[linear-gradient(135deg,#0b1730_0%,#123a6b_55%,#1b74c5_100%)] text-white">
-                <span class="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-sky-300/30 blur-3xl"></span>
-                <span class="pointer-events-none absolute -bottom-28 -left-20 -z-10 size-72 rounded-full bg-indigo-400/30 blur-3xl"></span>
-                <span class="pointer-events-none absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:18px_18px] [mask-image:linear-gradient(115deg,transparent_30%,#000_100%)]"></span>
-                <span class="relative flex h-full flex-col items-center justify-center gap-4 p-5 text-center @lg:flex-row @lg:justify-between @lg:gap-8 @lg:px-10 @lg:text-left">
-                    <span class="flex min-w-0 flex-col items-center gap-3 @lg:flex-row @lg:gap-4">
-                        <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-                            <x-icon :name="$promotion->icon ?: 'search'" class="size-6" />
-                        </span>
-                        {{-- The caption above already says what it is: this says whose it is. --}}
-                        <span class="min-w-0">
-                            <span class="block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">{{ filled($promotion->partner) ? 'Search with' : 'Search' }}</span>
-                            <span class="mt-1 block font-display text-2xl font-semibold leading-tight tracking-tight">{{ $promotion->partner ?: $promotion->headline }}</span>
-                        </span>
-                    </span>
-                    <span class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-ink shadow-lg shadow-black/20 transition-transform group-hover:-translate-y-0.5">
+            <a href="{{ $promotion->href() }}" target="_blank" rel="{{ $promotion->rel() }}" class="group absolute inset-0 isolate @container block overflow-hidden bg-[linear-gradient(135deg,#0b1730_0%,#123a6b_55%,#1b74c5_100%)] text-white">
+                @if ($image)
+                    {{-- The partner's poster, the wide one or the box as the widget would be. No size in its attributes (see above). --}}
+                    <img src="{{ $image }}" alt="{{ $promotion->alt_text ?: $promotion->name }}" loading="lazy" decoding="async"
+                         class="absolute inset-0 -z-10 size-full object-cover object-left-top {{ $narrowImage ? 'hidden @md:block' : '' }}">
+                    @if ($narrowImage)
+                        <img src="{{ $narrowImage }}" alt="{{ $promotion->alt_text ?: $promotion->name }}" loading="lazy" decoding="async"
+                             class="absolute inset-0 -z-10 size-full object-cover object-left-top @md:hidden">
+                    @endif
+                    <span class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-black/45 to-transparent"></span>
+                @else
+                    {{-- No poster on file: the partner's name on a background of our own. --}}
+                    <span class="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-sky-300/30 blur-3xl"></span>
+                    <span class="pointer-events-none absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:18px_18px] [mask-image:linear-gradient(115deg,transparent_30%,#000_100%)]"></span>
+                    <span class="absolute left-4 top-4 font-display text-xl font-semibold leading-tight tracking-tight">{{ $promotion->partner ?: $promotion->headline }}</span>
+                @endif
+                {{-- The one thing to do, where the widget's own search button is: across the foot of a box, at the right of a wide one. --}}
+                <span class="absolute inset-x-3 bottom-3 flex justify-end @md:inset-x-4 @md:bottom-4">
+                    <span class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-ink shadow-lg shadow-black/25 transition-transform group-hover:-translate-y-0.5 @md:w-auto">
                         {{ $promotion->cta ?: 'Open' }} <x-icon name="arrow-up-right" />
                     </span>
                 </span>
@@ -132,80 +127,138 @@
         @endif
     </a>
 @elseif ($image && ! $logo && ! $wordmark)
-    {{-- A card with a photo: the photo beside the words. --}}
-    <a href="{{ $promotion->href() }}" target="_blank" rel="{{ $promotion->rel() }}" class="group flex flex-col gap-4 text-left @xl:flex-row @xl:items-center @xl:gap-5">
-        <img src="{{ $image }}" alt="{{ $promotion->alt_text ?: '' }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async"
-             class="h-auto w-full rounded-xl @xl:h-28 @xl:w-auto @xl:shrink-0">
-        <span class="min-w-0 flex-1">
-            @if ($promotion->partner)
-                <span class="block text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">{{ $promotion->partner }}</span>
-            @endif
-            <span class="mt-1 block font-display text-lg font-semibold leading-snug tracking-tight text-foreground transition-colors group-hover:text-brand">{{ $promotion->headline }}</span>
-            @if ($promotion->body)
-                <span class="mt-1 block text-sm leading-relaxed text-muted-foreground">{{ $promotion->body }}</span>
-            @endif
+    {{-- A card with a photo: a small picture, the headline and the button, kept short. --}}
+    <a href="{{ $promotion->href() }}" target="_blank" rel="{{ $promotion->rel() }}" class="group mx-auto flex w-full max-w-[760px] flex-col gap-3 text-left @xl:flex-row @xl:items-center @xl:gap-5">
+        <span class="flex min-w-0 flex-1 items-center gap-3 @xl:gap-4">
+            <img src="{{ $image }}" alt="{{ $promotion->alt_text ?: '' }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async"
+                 class="h-14 w-auto max-w-[40%] shrink-0 rounded-lg object-cover @xl:h-16">
+            <span class="min-w-0">
+                @if ($promotion->partner)
+                    <span class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-brand">{{ $promotion->partner }}</span>
+                @endif
+                <span class="block font-display text-base font-semibold leading-snug tracking-tight text-foreground transition-colors group-hover:text-brand @xl:text-lg">{{ $promotion->headline }}</span>
+                @if ($promotion->body)
+                    <span class="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground @xl:line-clamp-1">{{ $promotion->body }}</span>
+                @endif
+            </span>
         </span>
-        <span class="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-all group-hover:brightness-125 @xl:self-center">
+        <span class="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-ink px-3.5 py-2 text-[13px] font-semibold text-white transition-all group-hover:brightness-125 @xl:self-center">
             {{ $promotion->cta ?: 'Learn more' }} <x-icon name="arrow-up-right" />
         </span>
     </a>
 @else
     {{--
-        A card with no photo (a logo at most) is drawn as a poster: a coloured
-        background with light and pattern on it, the logo on a white plate, a
-        large headline and a button. The background is the promotion's theme,
-        or one picked by its number so different advertisers look different.
+        A card with no photo (a logo at most) is drawn as a slim poster: the
+        logo on a white plate, the headline and a button. In a wide position
+        that is one line, about as tall as a banner; in a narrow one a short
+        stack. The headline is the advert: a line of text under it is
+        optional and held to one line (two where the position is narrow).
+
+        It has three looks, which take turns in a position
+        (partials/promotion-box): the theme's colours across the whole strip,
+        a light card with the colours behind the logo only, and a dark strip
+        with the colours as a slanted block behind the button. The words
+        change with the look: each turn says the next of its headlines. The colours
+        are the promotion's theme, or one picked by its number so different
+        advertisers look different.
     --}}
     @php
-        // Background, and the two lights on it.
+        // Background, the two lights on it, and the one colour used where the background is plain.
         $themes = [
-            'crimson' => ['bg-[linear-gradient(135deg,#0b1730_0%,#5a0f2b_50%,#c8102e_100%)]', 'bg-[#fbbf24]/35', 'bg-[#34d399]/25'],
-            'midnight' => ['bg-[linear-gradient(135deg,#0a1930_0%,#14306b_55%,#1d4ed8_100%)]', 'bg-[#7dd3fc]/35', 'bg-[#c6f24e]/20'],
-            'emerald' => ['bg-[linear-gradient(135deg,#042f2e_0%,#0f766e_55%,#10b981_100%)]', 'bg-[#c6f24e]/35', 'bg-[#7dd3fc]/20'],
-            'sunset' => ['bg-[linear-gradient(135deg,#3b0764_0%,#9d174d_50%,#f97316_100%)]', 'bg-[#fcd34d]/35', 'bg-[#f0abfc]/20'],
-            'carbon' => ['bg-[linear-gradient(135deg,#0b0d12_0%,#1c2733_50%,#2e86ab_100%)]', 'bg-[#ffd23f]/35', 'bg-[#a61c30]/40'],
+            'crimson' => ['bg-[linear-gradient(135deg,#0b1730_0%,#5a0f2b_50%,#c8102e_100%)]', 'bg-[#fbbf24]/35', 'bg-[#34d399]/25', 'bg-[#c8102e]'],
+            'midnight' => ['bg-[linear-gradient(135deg,#0a1930_0%,#14306b_55%,#1d4ed8_100%)]', 'bg-[#7dd3fc]/35', 'bg-[#c6f24e]/20', 'bg-[#1d4ed8]'],
+            'emerald' => ['bg-[linear-gradient(135deg,#042f2e_0%,#0f766e_55%,#10b981_100%)]', 'bg-[#c6f24e]/35', 'bg-[#7dd3fc]/20', 'bg-[#0f766e]'],
+            'sunset' => ['bg-[linear-gradient(135deg,#3b0764_0%,#9d174d_50%,#f97316_100%)]', 'bg-[#fcd34d]/35', 'bg-[#f0abfc]/20', 'bg-[#be185d]'],
+            'carbon' => ['bg-[linear-gradient(135deg,#0b0d12_0%,#1c2733_50%,#2e86ab_100%)]', 'bg-[#ffd23f]/35', 'bg-[#a61c30]/40', 'bg-[#1f6f8f]'],
         ];
         $names = array_keys($themes);
-        [$surface, $light, $lightTwo] = $themes[$promotion->theme] ?? $themes[$names[(int) $promotion->getKey() % count($names)]];
+        [$surface, $light, $lightTwo, $accent] = $themes[$promotion->theme] ?? $themes[$names[(int) $promotion->getKey() % count($names)]];
+        // A wordmark already is the partner's name. Beside a square logo or an icon the name is printed.
+        $named = filled($promotion->partner) && ! ($image && $wordmark);
+        // Which of the three looks, and whether it fills the height of the position it shares.
+        $look = ((int) ($layout ?? 0)) % 3;
+        $tall = empty($fill) ? '' : 'h-full';
+        $alt = $promotion->alt_text ?: $promotion->partner;
+        $cta = $promotion->cta ?: 'Learn more';
+        // Its nth time in the position: each time it says the next of its headlines.
+        $headline = $promotion->headlineFor((int) ($say ?? 0));
     @endphp
-    <a href="{{ $promotion->href() }}" target="_blank" rel="{{ $promotion->rel() }}" class="group relative isolate mx-auto block w-full max-w-[760px] overflow-hidden rounded-xl text-left text-white {{ $surface }}">
-        <span class="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full blur-3xl {{ $light }}"></span>
-        <span class="pointer-events-none absolute -bottom-28 -left-20 -z-10 size-72 rounded-full blur-3xl {{ $lightTwo }}"></span>
-        <span class="pointer-events-none absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:18px_18px] [mask-image:linear-gradient(115deg,transparent_30%,#000_100%)]"></span>
-        <span class="pointer-events-none absolute -right-12 top-1/2 -z-10 size-56 -translate-y-1/2 rounded-full border border-white/15"></span>
-        <span class="pointer-events-none absolute -right-28 top-1/2 -z-10 size-88 -translate-y-1/2 rounded-full border border-white/10"></span>
-        <span class="relative flex flex-col gap-5 p-6 @xl:flex-row @xl:items-center @xl:gap-8 @xl:p-8">
-            <span class="min-w-0 flex-1">
+    @if ($look === 1)
+        {{-- Light: the colours behind the logo, the headline in ink on a plain card, the button in the theme's colour. --}}
+        <a href="{{ $promotion->href() }}" target="_blank" rel="{{ $promotion->rel() }}" class="group relative mx-auto flex w-full max-w-[760px] flex-col overflow-hidden rounded-xl border border-border bg-surface text-left text-ink @xl:flex-row {{ $tall }}">
+            <span class="relative isolate flex shrink-0 items-center gap-2.5 overflow-hidden px-4 py-2.5 text-white @xl:w-52 @xl:px-5 {{ $surface }}">
+                <span class="pointer-events-none absolute -right-10 -top-12 -z-10 size-32 rounded-full blur-2xl {{ $light }}"></span>
                 @if ($image && $wordmark)
-                    <span class="inline-flex max-w-full rounded-lg bg-white px-3 py-2 shadow-lg shadow-black/20">
-                        <img src="{{ $image }}" alt="{{ $promotion->alt_text ?: $promotion->partner }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async"
-                             class="h-6 w-auto min-w-0 max-w-full object-contain @xl:h-7">
+                    <span class="inline-flex max-w-full rounded-md bg-white px-2.5 py-1.5 shadow-md shadow-black/20">
+                        <img src="{{ $image }}" alt="{{ $alt }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async" class="h-5 w-auto min-w-0 max-w-full object-contain">
                     </span>
                 @elseif ($image)
-                    {{-- A square logo is a mark, often with no name in it: the name goes beside it. --}}
-                    <span class="flex items-center gap-3">
-                        <span class="inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-lg shadow-black/20">
-                            <img src="{{ $image }}" alt="{{ $promotion->alt_text ?: $promotion->partner }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async"
-                                 class="size-full object-contain">
-                        </span>
-                        @if ($promotion->partner)
-                            <span class="min-w-0 font-display text-lg font-semibold leading-tight tracking-tight">{{ $promotion->partner }}</span>
-                        @endif
+                    <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-md shadow-black/20">
+                        <img src="{{ $image }}" alt="{{ $alt }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async" class="size-full object-contain">
                     </span>
                 @else
-                    <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] ring-1 ring-white/25">
-                        <x-icon :name="$promotion->icon ?: 'megaphone'" class="size-4" />
-                        {{ $promotion->partner }}
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
+                        <x-icon :name="$promotion->icon ?: 'megaphone'" class="size-5" />
                     </span>
                 @endif
-                <span class="mt-4 block font-display text-2xl font-semibold leading-tight tracking-tight @xl:text-[1.75rem]">{{ $promotion->headline }}</span>
-                @if ($promotion->body)
-                    <span class="mt-2 block max-w-xl text-sm leading-relaxed text-white/80">{{ $promotion->body }}</span>
+                @if ($named)
+                    <span class="min-w-0 font-display text-sm font-semibold leading-tight tracking-tight">{{ $promotion->partner }}</span>
                 @endif
             </span>
-            <span class="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-white px-5 py-3 text-sm font-semibold text-ink shadow-lg shadow-black/20 transition-transform group-hover:-translate-y-0.5 @xl:self-center">
-                {{ $promotion->cta ?: 'Learn more' }} <x-icon name="arrow-up-right" />
+            <span class="flex min-w-0 flex-1 flex-col justify-center gap-2.5 p-3.5 @xl:flex-row @xl:items-center @xl:justify-start @xl:gap-5 @xl:px-5 @xl:py-3">
+                <span class="min-w-0 @xl:flex-1">
+                    <span class="block font-display text-base font-semibold leading-snug tracking-tight transition-colors group-hover:text-brand @xl:text-lg">{{ $headline }}</span>
+                    @if ($promotion->body)
+                        <span class="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground @xl:line-clamp-1">{{ $promotion->body }}</span>
+                    @endif
+                </span>
+                <span class="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-lg px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm transition-all group-hover:brightness-110 @xl:self-center {{ $accent }}">
+                    {{ $cta }} <x-icon name="arrow-up-right" />
+                </span>
             </span>
-        </span>
-    </a>
+        </a>
+    @else
+        {{-- 0: the colours across the whole strip. 2: a dark strip, the colours as a slanted block behind the button. --}}
+        <a href="{{ $promotion->href() }}" target="_blank" rel="{{ $promotion->rel() }}" class="group relative isolate mx-auto block w-full max-w-[760px] overflow-hidden rounded-xl text-left text-white {{ $look === 2 ? 'bg-ink' : $surface }} {{ $tall }}">
+            @if ($look === 2)
+                <span class="pointer-events-none absolute -left-12 -top-20 -z-10 size-44 rounded-full opacity-70 blur-3xl {{ $light }}"></span>
+                <span class="pointer-events-none absolute -bottom-12 -right-10 -z-10 size-36 rotate-12 rounded-[2rem] @xl:hidden {{ $surface }}"></span>
+                <span class="pointer-events-none absolute inset-y-0 -right-8 -z-10 hidden w-[38%] -skew-x-[14deg] border-l border-white/20 @xl:block {{ $surface }}"></span>
+            @else
+                <span class="pointer-events-none absolute -right-16 -top-24 -z-10 size-56 rounded-full blur-3xl {{ $light }}"></span>
+                <span class="pointer-events-none absolute -bottom-28 -left-20 -z-10 size-56 rounded-full blur-3xl {{ $lightTwo }}"></span>
+                <span class="pointer-events-none absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:18px_18px] [mask-image:linear-gradient(115deg,transparent_30%,#000_100%)]"></span>
+            @endif
+            <span class="relative flex h-full flex-col justify-center gap-3 p-4 @xl:flex-row @xl:items-center @xl:justify-start @xl:gap-5 @xl:px-5 @xl:py-3.5">
+                <span class="flex min-w-0 gap-3 @xl:flex-1 {{ $image && $wordmark ? 'flex-col @xl:flex-row @xl:items-center @xl:gap-4' : 'items-center' }}">
+                    @if ($image && $wordmark)
+                        <span class="inline-flex max-w-full shrink-0 self-start rounded-md bg-white px-2.5 py-1.5 shadow-md shadow-black/20 @xl:self-center">
+                            <img src="{{ $image }}" alt="{{ $alt }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async" class="h-5 w-auto min-w-0 max-w-full object-contain">
+                        </span>
+                    @elseif ($image)
+                        {{-- A square logo is a mark, often with no name in it: the name goes with the headline. --}}
+                        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-md shadow-black/20">
+                            <img src="{{ $image }}" alt="{{ $alt }}"{!! $shape($promotion->width, $promotion->height) !!} loading="lazy" decoding="async" class="size-full object-contain">
+                        </span>
+                    @else
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
+                            <x-icon :name="$promotion->icon ?: 'megaphone'" class="size-5" />
+                        </span>
+                    @endif
+                    <span class="min-w-0">
+                        @if ($named)
+                            <span class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">{{ $promotion->partner }}</span>
+                        @endif
+                        <span class="block font-display text-base font-semibold leading-snug tracking-tight @xl:text-lg">{{ $headline }}</span>
+                        @if ($promotion->body)
+                            <span class="mt-0.5 line-clamp-2 text-xs leading-snug text-white/75 @xl:line-clamp-1">{{ $promotion->body }}</span>
+                        @endif
+                    </span>
+                </span>
+                <span class="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-white px-3.5 py-2 text-[13px] font-semibold text-ink shadow-md shadow-black/20 transition-transform group-hover:-translate-y-0.5 @xl:self-center">
+                    {{ $cta }} <x-icon name="arrow-up-right" />
+                </span>
+            </span>
+        </a>
+    @endif
 @endif

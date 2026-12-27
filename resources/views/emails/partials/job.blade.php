@@ -69,7 +69,7 @@
         </p>
         @if ($job->source_url && $job->source_url !== $job->apply_url)
             <p style="margin:6px 0 0 0; font-size:13px; line-height:20px;">
-                <a href="{{ $job->source_url }}" style="color:#64748b; text-decoration:underline;">Original posting{{ $job->source_name ? ' ('.Str::limit($job->source_name, 40).')' : '' }}</a>
+                <a href="{{ $job->source_url }}" style="color:#64748b; text-decoration:underline;">Original posting</a>
             </p>
         @endif
     @endif

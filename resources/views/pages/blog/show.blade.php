@@ -96,7 +96,7 @@
 
                 <div class="mt-10 rounded-2xl border border-border/70 bg-surface p-6 text-center">
                     <h2 class="font-display text-lg font-semibold text-foreground">Ready to put this to work?</h2>
-                    <p class="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">Browse the newest vacancies in Zimbabwe, remote and at sea.</p>
+                    <p class="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">Browse the newest vacancies in Zimbabwe, remote and on cruise ships.</p>
                     <a href="/jobs" class="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-lime px-6 py-3 text-sm font-bold text-lime-foreground shadow-lg transition-all hover:brightness-105">Browse jobs <x-icon name="arrow-right" /></a>
                 </div>
             </div>

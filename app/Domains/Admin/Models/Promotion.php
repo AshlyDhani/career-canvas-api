@@ -45,9 +45,12 @@ class Promotion extends Model
     protected $fillable = [
         'code', 'name', 'partner', 'topic', 'kind', 'is_affiliate', 'is_active', 'is_booked', 'weight',
         'image_path', 'narrow_image_path', 'width', 'height', 'narrow_width', 'narrow_height',
-        'alt_text', 'icon', 'theme', 'headline', 'body', 'cta', 'target_url', 'embed_url', 'narrow_embed_url',
-        'shapes', 'positions', 'hubs', 'categories', 'starts_at', 'ends_at',
+        'alt_text', 'icon', 'theme', 'headline', 'more_headlines', 'body', 'cta', 'target_url', 'embed_url', 'narrow_embed_url',
+        'shapes', 'positions', 'not_positions', 'hubs', 'categories', 'starts_at', 'ends_at',
     ];
+
+    /** How many looks a card with no photo has: they take turns in a position (partials/promotion). */
+    public const LOOKS = 3;
 
     protected $attributes = [
         'kind' => self::KIND_CARD,
@@ -75,6 +78,8 @@ class Promotion extends Model
             'clicks' => 'integer',
             'shapes' => 'array',
             'positions' => 'array',
+            'not_positions' => 'array',
+            'more_headlines' => 'array',
             'hubs' => 'array',
             'categories' => 'array',
             'starts_at' => 'datetime',
@@ -200,6 +205,47 @@ class Promotion extends Model
     }
 
     /**
+     * A card with no photo, which the page draws as a slim poster in one of
+     * its looks. Its picture, if it has one, is a logo: square, or long and
+     * thin (a wordmark). Anything in between is a photo.
+     */
+    public function isSlimPoster(): bool
+    {
+        if ($this->kind !== self::KIND_CARD) {
+            return false;
+        }
+
+        if (blank($this->image_path)) {
+            return true;
+        }
+
+        $ratio = $this->width && $this->height ? $this->width / $this->height : null;
+
+        return $ratio !== null && ($ratio < 1.3 || $ratio >= 3);
+    }
+
+    /**
+     * Every headline it has, the main one first. A card that takes turns
+     * through its looks says a different one each time.
+     *
+     * @return list<string>
+     */
+    public function headlines(): array
+    {
+        $more = array_filter(array_map(fn ($line) => trim((string) $line), (array) $this->more_headlines), 'filled');
+
+        return array_values(array_unique([(string) $this->headline, ...$more]));
+    }
+
+    /** The headline for its nth time in a position (0 the first): they go round. */
+    public function headlineFor(int $turn): string
+    {
+        $headlines = $this->headlines();
+
+        return $headlines[$turn % count($headlines)];
+    }
+
+    /**
      * What a page counts as "the same kind of ad" when it mixes them: the
      * topic, or failing that the partner.
      */
@@ -212,7 +258,8 @@ class Promotion extends Model
      * Whether it may show in a position of this shape, on a page about this
      * hub and category. Empty lists do not limit anything. Hubs and categories
      * are one audience: a page in any of the chosen hubs or any of the chosen
-     * categories is a match.
+     * categories is a match. A position it is kept out of is never a match,
+     * whatever else says: that is for an advert whose shape sits badly there.
      */
     public function fits(?string $position, string $shape, ?string $hub = null, ?string $category = null): bool
     {
@@ -225,6 +272,10 @@ class Promotion extends Model
         }
 
         if ($positions !== [] && ! in_array($position, $positions, true)) {
+            return false;
+        }
+
+        if ($position !== null && in_array($position, (array) $this->not_positions, true)) {
             return false;
         }
 

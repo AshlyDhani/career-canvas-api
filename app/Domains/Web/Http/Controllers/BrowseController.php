@@ -48,7 +48,7 @@ class BrowseController extends Controller
 
         $seo = Seo::page(
             'Companies Hiring in Zimbabwe'.($page > 1 ? " - Page {$page}" : ''),
-            'Employers with open vacancies right now. See who is hiring in Zimbabwe, remotely and at sea, and browse their live roles.',
+            'Employers with open vacancies right now. See who is hiring in Zimbabwe, remotely and on cruise ships, and browse their live roles.',
             '/companies'.($page > 1 ? "?page={$page}" : ''),
             [$schema->breadcrumbList(['Home' => SiteUrl::home(), 'Companies' => SiteUrl::to('/companies')])],
         );

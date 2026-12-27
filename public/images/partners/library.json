@@ -439,5 +439,40 @@
     "label": "Logo",
     "width": 300,
     "height": 300
+  },
+  {
+    "file": "images/partners/trip/flights-wide.jpg",
+    "partner": "Trip.com",
+    "label": "Flights poster, wide",
+    "width": 1800,
+    "height": 400
+  },
+  {
+    "file": "images/partners/trip/flights-box.jpg",
+    "partner": "Trip.com",
+    "label": "Flights poster, box",
+    "width": 728,
+    "height": 728
+  },
+  {
+    "file": "images/partners/trip/flights-tall.jpg",
+    "partner": "Trip.com",
+    "label": "Flights poster, tall",
+    "width": 552,
+    "height": 1104
+  },
+  {
+    "file": "images/partners/trip/hotels-wide.jpg",
+    "partner": "Trip.com",
+    "label": "Hotels poster, wide",
+    "width": 1682,
+    "height": 372
+  },
+  {
+    "file": "images/partners/trip/hotels-box.jpg",
+    "partner": "Trip.com",
+    "label": "Hotels poster, box",
+    "width": 640,
+    "height": 640
   }
 ]

@@ -12,7 +12,7 @@
     $locations = $site->locations();
 
     $hubIcons = ['zimbabwe' => 'flag', 'remote' => 'globe', 'cruise-ship' => 'ship'];
-    $hubNotes = ['zimbabwe' => 'Jobs based in Zimbabwe', 'remote' => 'Work from home roles open to Zimbabweans', 'cruise-ship' => 'Contracts at sea'];
+    $hubNotes = ['zimbabwe' => 'Jobs based in Zimbabwe', 'remote' => 'Work from home roles open to Zimbabweans', 'cruise-ship' => 'Cruise ship contracts'];
 
     $card = 'rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-6';
     $chip = 'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors';

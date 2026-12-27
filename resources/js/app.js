@@ -180,6 +180,97 @@ Alpine.data('alertSignup', (preset = {}) => ({
 }));
 
 /**
+ * The cookie that keeps the job alerts popup from coming back on every page.
+ * It holds one word (shown or subscribed) and nothing about the visitor.
+ */
+const PROMPT_COOKIE = 'jz_alert_prompt';
+const promptSeen = () => document.cookie.split('; ').some((pair) => pair.startsWith(`${PROMPT_COOKIE}=`));
+const rememberPrompt = (value, days) => {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${PROMPT_COOKIE}=${value}; Max-Age=${Math.round(days * 86400)}; Path=/; SameSite=Lax${secure}`;
+};
+
+/**
+ * The job alerts popup in the layout (partials/alert-prompt). It opens once
+ * the visitor has been on the page for a while, or has scrolled well down it,
+ * and never straight on arrival, over another dialog, or while they are
+ * typing. Showing it sets the cookie above for `days` days, so it is not shown
+ * again on the next page; subscribing anywhere on the site keeps it away for a
+ * year. `preset` preselects the hub and category of the page in the dialog.
+ */
+Alpine.data('alertPrompt', (preset = {}, days = 30) => ({
+    open: false,
+    channel: 'email',
+    value: '',
+    error: '',
+    timer: null,
+    stop: () => {},
+
+    init() {
+        window.addEventListener('alerts-subscribed', () => {
+            rememberPrompt('subscribed', 365);
+            this.open = false;
+            this.stop();
+        });
+        if (promptSeen()) return;
+
+        const AFTER = 15000; // on the page this long
+        const NOT_BEFORE = 4000; // however fast they scroll
+        const since = Date.now();
+        const onScroll = () => {
+            const room = document.documentElement.scrollHeight - window.innerHeight;
+            if (room > 0 && window.scrollY / room >= 0.4 && Date.now() - since >= NOT_BEFORE) this.show();
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        this.timer = setTimeout(() => this.show(), AFTER);
+        this.stop = () => {
+            clearTimeout(this.timer);
+            window.removeEventListener('scroll', onScroll);
+        };
+    },
+
+    show() {
+        if (this.open || promptSeen()) return;
+        // Employers and staff are not looking for a job.
+        if (['employer', 'admin'].includes(this.$store.account.role)) return this.stop();
+        // Not over another dialog, not while the visitor is typing, and not in
+        // a tab they are not looking at: try again shortly.
+        const dialogOpen = [...document.querySelectorAll('[aria-modal="true"]')].some((el) => el.getClientRects().length > 0);
+        const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+        if (dialogOpen || typing || document.visibilityState !== 'visible') {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.show(), 8000);
+            return;
+        }
+        this.stop();
+        this.open = true;
+        rememberPrompt('shown', days);
+        this.$nextTick(() => this.$refs.panel?.focus({ preventScroll: true }));
+    },
+
+    dismiss() {
+        this.open = false;
+    },
+
+    setChannel(channel) {
+        if (this.channel === channel) return;
+        this.channel = channel;
+        this.value = '';
+        this.error = '';
+    },
+
+    /** Hand over to the alerts dialog, where the choices are made and saved. */
+    submit() {
+        this.error = contactError(this.channel, this.value.trim());
+        if (this.error) return;
+        this.open = false;
+        window.dispatchEvent(
+            new CustomEvent('open-alerts', { detail: { ...preset, channel: this.channel, contact: this.value.trim() } }),
+        );
+    },
+}));
+
+/**
  * The job-alert preferences dialog in the layout. Any page opens it with
  *   $dispatch('open-alerts', { channel, contact, hubs, categories, locations })
  * Empty lists mean "everything", which is also what the API stores.

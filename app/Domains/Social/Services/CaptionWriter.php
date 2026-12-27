@@ -150,7 +150,7 @@ class CaptionWriter
 
         return match ($job->hub?->slug) {
             HubSlug::Remote->value => 'Remote',
-            HubSlug::CruiseShip->value => 'At sea',
+            HubSlug::CruiseShip->value => 'Cruise ship',
             default => (string) ($job->location?->name ?? ''),
         };
     }

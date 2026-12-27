@@ -4,6 +4,7 @@ namespace App\Domains\Admin\Support;
 
 use App\Domains\Admin\Models\Promotion;
 use App\Domains\Jobs\Support\CategoryTaxonomy;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * The partner promotions the site starts with: our two sister sites (the
@@ -19,7 +20,8 @@ use App\Domains\Jobs\Support\CategoryTaxonomy;
  * Where a partner supplied posters or banners (Unicaf, InterServer) the advert
  * is that artwork, chosen to suit the page, never a card of text. Only our
  * own two sites, which have a logo and no posters, are cards, and a card
- * with no photo is drawn as a poster.
+ * with no photo is drawn as a slim poster. A card here is a headline and a
+ * button: no line of text under it, so the advert stays short.
  *
  * None of them names the shapes of position it goes in: a card fits anywhere,
  * and a banner, a poster or a widget is placed by its size (Promotion::placedIn).
@@ -31,6 +33,31 @@ final class StarterPromotions
     private const PRINTING = 'https://semitaprint.co.zw/';
 
     private const UNICAF ='https://apply.unicaf.org/refer-a-friend/en?refcode=1fgkQAJ42J';
+
+    /** Where Unicaf's posters do not go: the position under the home page's hero. */
+    public const UNICAF_NOT_IN = ['home_top'];
+
+    /**
+     * Trip.com's own artwork for each search box (its photo and logo, at the
+     * widget's size), shown in the widget's place while it loads and where a
+     * browser blocks it: by code, the wide one and the box.
+     */
+    public const TRIP_POSTERS = [
+        'trip-flights' => ['images/partners/trip/flights-wide.jpg', 'images/partners/trip/flights-box.jpg'],
+        'trip-hotels' => ['images/partners/trip/hotels-wide.jpg', 'images/partners/trip/hotels-box.jpg'],
+        'trip-flights-tall' => ['images/partners/trip/flights-tall.jpg', null],
+    ];
+
+    /**
+     * What else our own cards say: a card takes turns through three looks in
+     * a position, with a different headline each time. By code.
+     */
+    public const MORE_HEADLINES = [
+        'unistudy-scholarships' => ['Scholarships of up to 100%', 'Degrees in China, India, Cyprus and the UK'],
+        'unistudy-graduates' => ['Scholarships for students from the SADC region', 'Study medicine, engineering or business abroad'],
+        'semitaprint-branding' => ['Business signage and vehicle branding', 'Large format printing, with design support'],
+        'semitaprint-teams' => ['Corporate wear printed with your logo', 'Pull-up banners, gazebos and branded gifts'],
+    ];
 
     private const INTERSERVER = 'https://www.interserver.net/r/1064728';
 
@@ -65,10 +92,16 @@ final class StarterPromotions
     public static function install(): int
     {
         $added = 0;
+        // The migration that creates the table installs these before later ones add these columns.
+        $later = array_filter(['not_positions', 'more_headlines'], fn (string $column) => ! Schema::hasColumn('promotions', $column));
 
         foreach (self::all() as $promotion) {
             if (Promotion::where('code', $promotion['code'])->exists()) {
                 continue;
+            }
+
+            foreach ($later as $column) {
+                unset($promotion[$column]);
             }
 
             Promotion::create($promotion);
@@ -90,7 +123,6 @@ final class StarterPromotions
                 'image_path' => 'images/partners/unistudy/logo.png',
                 'alt_text' => 'Unistudy China: study and work in China',
                 'headline' => 'Study abroad on a scholarship',
-                'body' => 'Degree programmes in China, India, Cyprus and the UK, with scholarships of up to 100%. Guidance from application to arrival.',
                 'cta' => 'Explore scholarships',
                 'target_url' => self::SCHOLARSHIPS,
                 'theme' => 'crimson',
@@ -102,7 +134,6 @@ final class StarterPromotions
                 'image_path' => 'images/partners/unistudy/logo.png',
                 'alt_text' => 'Unistudy China: study and work in China',
                 'headline' => 'Finished school or your first degree?',
-                'body' => 'See scholarship programmes abroad for students from the SADC region: medicine, engineering, business and more.',
                 'cta' => 'See programmes',
                 'target_url' => self::SCHOLARSHIPS,
                 'theme' => 'midnight',
@@ -121,7 +152,6 @@ final class StarterPromotions
                 'image_path' => 'images/partners/semitaprint/logo.png',
                 'alt_text' => 'Semita Print',
                 'headline' => 'Printing, signage and branding in Harare',
-                'body' => 'Large format printing, business signage, vehicle branding, corporate wear and gifts, with design support for your artwork. Serving Harare and the rest of Zimbabwe.',
                 'cta' => 'Request a quote',
                 'target_url' => self::PRINTING,
                 'theme' => 'carbon',
@@ -133,7 +163,6 @@ final class StarterPromotions
                 'image_path' => 'images/partners/semitaprint/logo.png',
                 'alt_text' => 'Semita Print',
                 'headline' => 'Branding for your team and your next event',
-                'body' => 'Corporate wear, pull-up banners, gazebos, branded gifts and stationery, printed with your logo.',
                 'cta' => 'See products',
                 'target_url' => self::PRINTING.'products',
                 'theme' => 'sunset',
@@ -232,11 +261,12 @@ final class StarterPromotions
             // Trip.com: flight and hotel search, at the sizes Trip.com makes them. A
             // widget does not bend, so each is shown only where it fits whole: the
             // wide bar in the wide positions on a computer, its box on a phone and
-            // in the wider sidebar, the tall one in the sidebars.
+            // in the wider sidebar, the tall one in the sidebars. Each has Trip.com's
+            // own poster behind it (TRIP_POSTERS), so the position shows Trip.com's
+            // artwork whether or not the search box itself loads.
             self::widget('trip-flights', 'Flights search', ['ad/S746132', 900, 200], ['ad/S10601740', 364, 364], [
                 'icon' => 'plane',
                 'headline' => 'Book your next flight',
-                'body' => 'Compare fares across hundreds of airlines and book in minutes with Trip.com.',
                 'cta' => 'Search flights',
                 'target_url' => 'https://www.trip.com/flights/?'.self::TRIP,
                 'weight' => 2,
@@ -244,7 +274,6 @@ final class StarterPromotions
             self::widget('trip-hotels', 'Hotels search', ['widgets/S746111', 841, 186], ['widgets/S22759963', 320, 320], [
                 'icon' => 'building-2',
                 'headline' => 'Find a place to stay',
-                'body' => 'Compare hotels, lodges and apartments worldwide and book with Trip.com.',
                 'cta' => 'Search hotels',
                 'target_url' => 'https://www.trip.com/hotels/?'.self::TRIP,
                 'weight' => 2,
@@ -252,7 +281,6 @@ final class StarterPromotions
             self::widget('trip-flights-tall', 'Flights search, tall (sidebars)', ['widgets/S22759907', 276, 552], null, [
                 'icon' => 'plane',
                 'headline' => 'Book your next flight',
-                'body' => 'Compare fares and book in minutes with Trip.com.',
                 'cta' => 'Search flights',
                 'target_url' => 'https://www.trip.com/flights/?'.self::TRIP,
                 // The only one made for a narrow column, so there it usually leads.
@@ -271,6 +299,7 @@ final class StarterPromotions
             'name' => $partner.': '.$name,
             'partner' => $partner,
             'kind' => Promotion::KIND_CARD,
+            'more_headlines' => self::MORE_HEADLINES[$code] ?? null,
             'width' => $size[0] ?? null,
             'height' => $size[1] ?? null,
         ];
@@ -287,6 +316,9 @@ final class StarterPromotions
             'name' => $partner.': '.$name,
             'partner' => $partner,
             'kind' => Promotion::KIND_IMAGE,
+            // Unicaf's posters are landscape, about 270 pixels tall at an advert's
+            // size: too much under the home page's hero, so they stay out of it.
+            'not_positions' => $partner === 'Unicaf' ? self::UNICAF_NOT_IN : null,
             'width' => $size[0] ?? null,
             'height' => $size[1] ?? null,
             'narrow_width' => $narrow[0] ?? null,
@@ -315,6 +347,9 @@ final class StarterPromotions
             'narrow_embed_url' => $narrow ? $address($narrow[0]) : null,
             'narrow_width' => $narrow[1] ?? null,
             'narrow_height' => $narrow[2] ?? null,
+            'image_path' => self::TRIP_POSTERS[$code][0] ?? null,
+            'narrow_image_path' => self::TRIP_POSTERS[$code][1] ?? null,
+            'alt_text' => 'Trip.com: '.lcfirst((string) ($with['cta'] ?? 'search')),
         ];
     }
 

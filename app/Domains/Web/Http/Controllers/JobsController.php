@@ -263,7 +263,7 @@ class JobsController extends Controller
             'heading' => $seoHub->title,
             'eyebrow' => match ($scope) {
                 Hubs::REMOTE => 'Work from anywhere',
-                Hubs::CRUISE_SHIP => 'Jobs at sea',
+                Hubs::CRUISE_SHIP => 'Work on a cruise ship',
                 default => 'Local jobs',
             },
             // A one-line stored description says less than the written one.

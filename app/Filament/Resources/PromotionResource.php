@@ -116,7 +116,20 @@ class PromotionResource extends Resource
                 ->visible($kindIs(Promotion::KIND_CARD))
                 ->schema([
                     Forms\Components\TextInput::make('headline')->required()->maxLength(120)->columnSpanFull(),
-                    Forms\Components\Textarea::make('body')->label('Text')->rows(2)->maxLength(300)->columnSpanFull(),
+                    Forms\Components\Repeater::make('more_headlines')
+                        ->label('More headlines')
+                        ->simple(Forms\Components\TextInput::make('headline')->maxLength(120)->required())
+                        ->maxItems(Promotion::LOOKS - 1)
+                        ->defaultItems(0)
+                        ->reorderable(false)
+                        ->addActionLabel('Add a headline')
+                        ->columnSpanFull()
+                        ->helperText('Optional, up to two. A card with no photo takes turns through three looks in a position, and says a different headline each time: the one above first, then these.'),
+                    Forms\Components\TextInput::make('body')
+                        ->label('Line under the headline')
+                        ->maxLength(160)
+                        ->columnSpanFull()
+                        ->helperText('Optional, and best left empty: the advert is kept short, so a headline that says it all is enough. When filled, it shows as one short line and the rest is cut off.'),
                     Forms\Components\TextInput::make('cta')->label('Button')->maxLength(40)->placeholder('Learn more'),
                     Forms\Components\Select::make('icon')
                         ->options(self::ICONS)
@@ -126,15 +139,16 @@ class PromotionResource extends Resource
                         ->label('Poster background')
                         ->options(Promotion::THEMES)
                         ->placeholder('Chosen for you')
-                        ->helperText('A card with no photo (a logo at most) is drawn as a poster on this background.'),
+                        ->helperText('A card with no photo (a logo at most) is drawn as a slim poster in these colours. It has three looks, which take turns in a position.'),
                 ]),
 
             Forms\Components\Section::make('Picture')
-                ->description(fn (Get $get): string => $get('kind') === Promotion::KIND_CARD
-                    ? 'Optional. A wide picture is shown large; a square one (a logo) as a small tile.'
-                    : 'The banner itself. Its size is read from the file and decides where it goes: a wide one (728 x 90, 970 x 90) into the wide banner positions, a box (300 x 250, 336 x 280) into the sidebar and in-feed positions, a landscape poster (1200 x 628) into all of them.')
+                ->description(fn (Get $get): string => match ($get('kind')) {
+                    Promotion::KIND_CARD => 'Optional. A logo, square or long and thin, goes on a white plate; any other picture is shown small beside the headline.',
+                    Promotion::KIND_WIDGET => 'The partner\'s own poster at the widget\'s size (its photo and logo, without the search form). It is shown in the widget\'s place while the widget loads and for visitors whose browser blocks it, with the button over it, so the position always shows the partner\'s artwork.',
+                    default => 'The banner itself. Its size is read from the file and decides where it goes: a wide one (728 x 90, 970 x 90) into the wide banner positions, a box (300 x 250, 336 x 280) into the sidebar and in-feed positions, a landscape poster (1200 x 628) into all of them.',
+                })
                 ->columns(2)
-                ->visible($kindIs(Promotion::KIND_CARD, Promotion::KIND_IMAGE))
                 ->schema([
                     ...self::picture('image', fn (Get $get): bool => $get('kind') === Promotion::KIND_IMAGE),
                     Forms\Components\TextInput::make('alt_text')
@@ -145,10 +159,12 @@ class PromotionResource extends Resource
                 ]),
 
             Forms\Components\Section::make('Second size')
-                ->description('Optional, and worth having for a wide banner: a box-shaped version (300 x 250) of the same advert. It is shown wherever the position is too narrow for the wide one (phones, sidebars), where a 728 x 90 banner would shrink until it cannot be read. With both sizes the advert fits every position.')
+                ->description(fn (Get $get): string => $get('kind') === Promotion::KIND_WIDGET
+                    ? 'The poster for the widget\'s narrow version (phones and sidebars), when it has one.'
+                    : 'Optional, and worth having for a wide banner: a box-shaped version (300 x 250) of the same advert. It is shown wherever the position is too narrow for the wide one (phones, sidebars), where a 728 x 90 banner would shrink until it cannot be read. With both sizes the advert fits every position.')
                 ->columns(2)
                 ->collapsed(fn (Get $get): bool => blank($get('narrow_image_path')) && blank($get('narrow_image_upload')))
-                ->visible($kindIs(Promotion::KIND_IMAGE))
+                ->visible($kindIs(Promotion::KIND_IMAGE, Promotion::KIND_WIDGET))
                 ->schema(self::picture('narrow_image')),
 
             Forms\Components\Section::make('Link')
@@ -178,12 +194,11 @@ class PromotionResource extends Resource
                 ]),
 
             Forms\Components\Section::make('Words with the widget')
-                ->description('The title and the small line are shown above the widget and say what it is ("Book your next flight"). The title, the button and the link are also shown in the widget\'s place while it loads, and for visitors whose browser blocks it, so the position is never blank.')
+                ->description('The title says what the widget is ("Book your next flight") and is shown in one line above it. The button and the link go over the partner\'s poster (the picture above) in the widget\'s place while it loads, and for visitors whose browser blocks it, so the position is never blank. Both the title and the link are needed for that.')
                 ->columns(2)
                 ->visible($kindIs(Promotion::KIND_WIDGET))
                 ->schema([
                     Forms\Components\TextInput::make('headline')->label('Title')->maxLength(120)->placeholder('Book your next flight'),
-                    Forms\Components\TextInput::make('body')->label('Small line')->maxLength(160)->placeholder('Compare fares and book in minutes with Trip.com.'),
                     Forms\Components\TextInput::make('cta')->label('Button')->maxLength(40)->placeholder('Open'),
                     Forms\Components\TextInput::make('target_url')->label('Where a click goes')->url()->maxLength(1000)->helperText('Your affiliate link to the partner\'s site.'),
                     Forms\Components\Select::make('icon')->options(self::ICONS)->placeholder('Search'),
@@ -211,6 +226,14 @@ class PromotionResource extends Resource
                         ->searchable()
                         ->placeholder('Every position of the chosen shapes')
                         ->columnSpanFull(),
+                    Forms\Components\Select::make('not_positions')
+                        ->label('Never in these positions')
+                        ->options(self::positionOptions())
+                        ->multiple()
+                        ->searchable()
+                        ->placeholder('Kept out of none')
+                        ->columnSpanFull()
+                        ->helperText('For an advert whose shape sits badly in one place. Unicaf\'s landscape posters are kept out of the position under the home page\'s hero this way.'),
                     Forms\Components\Select::make('hubs')
                         ->options(Admin::hubs())
                         ->multiple()
@@ -375,7 +398,7 @@ class PromotionResource extends Resource
                 ->live()
                 ->required(fn (Get $get): bool => $required !== null && $required($get) && blank($get($field.'_upload')))
                 ->validationMessages(['required' => 'Choose a picture from the library or upload one.'])
-                ->helperText('The Unicaf and InterServer materials. Sizes are width x height in pixels.'),
+                ->helperText('The partners\' own materials (Unicaf, InterServer, Trip.com). Sizes are width x height in pixels.'),
             Forms\Components\FileUpload::make($field.'_upload')
                 ->label('Or upload your own')
                 ->image()

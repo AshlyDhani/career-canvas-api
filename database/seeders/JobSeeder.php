@@ -52,7 +52,7 @@ class JobSeeder extends Seeder
     {
         $rows = [
             ['slug' => HubSlug::Zimbabwe->value, 'name' => 'Zimbabwe', 'tagline' => 'Jobs across Zimbabwe', 'position' => 0],
-            ['slug' => HubSlug::CruiseShip->value, 'name' => 'Cruise Ship', 'tagline' => 'Work at sea', 'position' => 1],
+            ['slug' => HubSlug::CruiseShip->value, 'name' => 'Cruise Ship', 'tagline' => 'Work on a cruise ship', 'position' => 1],
             ['slug' => HubSlug::Remote->value, 'name' => 'Remote', 'tagline' => 'Work from anywhere', 'position' => 2],
         ];
 
@@ -188,7 +188,7 @@ class JobSeeder extends Seeder
 
         $city = trim(explode(',', (string) $data['location'])[0]);
 
-        if ($city === '' || strcasecmp($city, 'Remote') === 0 || strcasecmp($city, 'At sea') === 0) {
+        if ($city === '' || strcasecmp($city, 'Remote') === 0 || in_array(strtolower($city), ['cruise ship', 'at sea'], true)) {
             return null;
         }
 
@@ -267,7 +267,7 @@ class JobSeeder extends Seeder
         return [
             [
                 'title' => 'Guest Services Associate', 'company' => 'Royal Caribbean', 'logo' => 'RC',
-                'logoBg' => '#003c8f', 'logoFg' => '#ffffff', 'location' => 'At sea', 'remote' => false,
+                'logoBg' => '#003c8f', 'logoFg' => '#ffffff', 'location' => 'Cruise ship', 'remote' => false,
                 'type' => 'Contract', 'salary' => 'USD 1,600 – 2,200 / month', 'tags' => ['Hospitality', 'Guest Services'],
                 'posted' => '2d ago', 'category' => 'Tourism & Travel', 'featured' => true,
                 'cruise_line' => 'Royal Caribbean', 'cruise_contract_duration' => '6 months',
@@ -276,7 +276,7 @@ class JobSeeder extends Seeder
             ],
             [
                 'title' => 'Galley Chef de Partie', 'company' => 'Carnival Cruise Line', 'logo' => 'CC',
-                'logoBg' => '#005baa', 'logoFg' => '#ffffff', 'location' => 'At sea', 'remote' => false,
+                'logoBg' => '#005baa', 'logoFg' => '#ffffff', 'location' => 'Cruise ship', 'remote' => false,
                 'type' => 'Contract', 'salary' => 'USD 1,900 – 2,600 / month', 'tags' => ['Culinary', 'Kitchen'],
                 'posted' => '5d ago', 'category' => 'Retail & Hospitality',
                 'cruise_line' => 'Carnival Cruise Line', 'cruise_contract_duration' => '8 months',

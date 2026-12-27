@@ -42,6 +42,12 @@ return [
     // Shown after someone subscribes and in every email. Empty: not shown.
     'whatsapp_channel_url' => env('WHATSAPP_CHANNEL_URL'),
 
+    // The popup that invites visitors of the public pages to job alerts, and
+    // the days it stays away from a browser it has been shown in (a cookie
+    // remembers it; see the Cookie Policy page).
+    'popup' => (bool) env('JOB_ALERTS_POPUP', true),
+    'popup_days' => (int) env('JOB_ALERTS_POPUP_DAYS', 30),
+
     // Days a row of the send log is kept.
     'log_days' => (int) env('NEWSLETTER_LOG_DAYS', 180),
 ];

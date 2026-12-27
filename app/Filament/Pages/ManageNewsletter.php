@@ -117,6 +117,24 @@ class ManageNewsletter extends Page implements HasForms
                             ->columnSpanFull(),
                     ]),
 
+                Forms\Components\Section::make('Popup on the site')
+                    ->description('A box that invites visitors to job alerts while they read jobs, companies and articles. It appears after a visitor has been on a page for a little while or has scrolled down it, never straight on arrival, and it can always be closed.')
+                    ->columns(2)
+                    ->schema([
+                        Forms\Components\Toggle::make('popup')
+                            ->label('Show the job alerts popup')
+                            ->helperText('Off removes the popup from every page. The box in the footer stays.')
+                            ->inline(false),
+                        Forms\Components\TextInput::make('popup_days')
+                            ->label('Days before it is shown again')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(365)
+                            ->required()
+                            ->helperText('A cookie in the visitor\'s browser remembers the popup was shown, so it does not come back on every page. Someone who subscribes is not asked again for a year.'),
+                    ]),
+
                 Forms\Components\Section::make('WhatsApp')
                     ->description('Numbers people leave on the site are saved on the WhatsApp list. Sending to them needs a WhatsApp Business account connected on the server, which is not done yet.')
                     ->schema([
@@ -314,6 +332,8 @@ class ManageNewsletter extends Page implements HasForms
             'max_jobs' => (int) ($data['max_jobs'] ?? 0),
             'intro' => filled($data['intro'] ?? null),
             'whatsapp_channel' => filled($data['whatsapp_channel_url'] ?? null),
+            'popup' => (bool) ($data['popup'] ?? false),
+            'popup_days' => (int) ($data['popup_days'] ?? 0),
         ]);
 
         $this->form->fill(app(AlertSettings::class)->all());
