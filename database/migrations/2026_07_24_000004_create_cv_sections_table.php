@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream B — cv_sections (Module 4). One step in the CV builder. `content` is a
+ * Stream B - cv_sections (Module 4). One step in the CV builder. `content` is a
  * flexible JSON payload whose shape depends on `type` (see CvSectionType).
  */
 return new class extends Migration

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — one product-analytics event (Module 13). `event_type` is a free-form
+ * Stream D - one product-analytics event (Module 13). `event_type` is a free-form
  * slug and `hub` stamps which hub it happened in, so every metric can be sliced
  * per hub. Append-only; the subject is referenced by value.
  */

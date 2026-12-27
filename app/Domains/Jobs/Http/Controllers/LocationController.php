@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 class LocationController extends Controller
 {
     /**
-     * GET /api/locations — places with published job counts, for the location
+     * GET /api/locations - places with published job counts, for the location
      * filter. Only places that currently have at least one live listing.
      */
     public function index(): JsonResponse

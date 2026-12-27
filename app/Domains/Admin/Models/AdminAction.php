@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — an immutable audit record of one privileged action (Module 12).
+ * Stream D - an immutable audit record of one privileged action (Module 12).
  * Written by App\Domains\Admin\Services\AdminAudit on every admin mutation.
  * `action` is a free-form verb slug so new admin operations don't require a
  * schema change.

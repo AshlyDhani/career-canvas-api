@@ -13,7 +13,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Stream D — admin credit management (Module 12). Issues complimentary credits to
+ * Stream D - admin credit management (Module 12). Issues complimentary credits to
  * an employer through the ledger (keeps balance_after authoritative) and audits it.
  */
 class CreditController extends Controller
@@ -23,7 +23,7 @@ class CreditController extends Controller
         private readonly AdminAudit $audit,
     ) {}
 
-    /** POST /api/admin/credits/grant — grant credits to an employer. */
+    /** POST /api/admin/credits/grant - grant credits to an employer. */
     public function grant(GrantCreditRequest $request): JsonResponse
     {
         $data = $request->validated();

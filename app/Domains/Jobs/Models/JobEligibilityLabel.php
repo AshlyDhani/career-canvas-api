@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An eligibility label on a listing (child of Job) — who the role is open to.
+ * An eligibility label on a listing (child of Job) - who the role is open to.
  * Owned by Stream A. Stream E maps `code` to schema.org
  * JobPosting.applicantLocationRequirements.
  *

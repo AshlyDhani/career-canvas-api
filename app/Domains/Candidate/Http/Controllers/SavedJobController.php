@@ -32,7 +32,7 @@ class SavedJobController extends Controller
     }
 
     /**
-     * POST /api/candidate/saved-jobs — idempotent per (user, source, job).
+     * POST /api/candidate/saved-jobs - idempotent per (user, source, job).
      */
     public function store(StoreSavedJobRequest $request): JsonResponse
     {

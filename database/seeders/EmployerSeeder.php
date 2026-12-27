@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  *   php artisan db:seed --class=Database\\Seeders\\EmployerSeeder
  *
  * Builds a verified employer with an embed token, a spread of posts across the
- * lifecycle, one applicant, and one pending contact-unlock request — enough to
+ * lifecycle, one applicant, and one pending contact-unlock request - enough to
  * exercise the whole Stream C surface (dashboard + embed) by hand.
  */
 class EmployerSeeder extends Seeder
@@ -78,7 +78,7 @@ class EmployerSeeder extends Seeder
             ['status' => ApplicationStatus::New->value, 'cover_letter' => 'Keen to join Sunrise.', 'applied_at' => now()],
         );
 
-        // A pending contact-unlock request — contact stays masked until accepted.
+        // A pending contact-unlock request - contact stays masked until accepted.
         ContactUnlockRequest::updateOrCreate(
             ['employer_profile_id' => $profile->id, 'candidate_user_id' => $candidate->id],
             ['status' => 'pending', 'message' => 'We would love to talk to you.'],

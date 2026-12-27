@@ -11,7 +11,7 @@ use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Stream C — private employer notes on an application.
+ * Stream C - private employer notes on an application.
  */
 class ApplicationNoteController extends Controller
 {

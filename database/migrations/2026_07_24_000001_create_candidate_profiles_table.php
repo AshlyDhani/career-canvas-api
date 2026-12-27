@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream B — candidate_profiles (Module 3).
+ * Stream B - candidate_profiles (Module 3).
  *
  * CONSENT-CRITICAL (docs/BACKEND_PLAN.md §5): contact columns live here but are
  * kept in the model's $hidden set and are only ever emitted by the owner's
@@ -37,7 +37,7 @@ return new class extends Migration
             $table->string('salary_currency', 3)->default('USD');
             $table->string('preferred_hub')->default(Hub::Zimbabwe->value);
 
-            // CONTACT — private. Never serialized in public/anonymous responses.
+            // CONTACT - private. Never serialized in public/anonymous responses.
             $table->string('contact_name')->nullable();
             $table->string('contact_email')->nullable();
             $table->string('contact_phone')->nullable();

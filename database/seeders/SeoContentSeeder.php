@@ -6,42 +6,69 @@ use App\Domains\Seo\Models\Article;
 use App\Domains\Seo\Models\ArticleCategory;
 use App\Domains\Seo\Support\Hubs;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
+use RuntimeException;
 
 /**
- * Seeds the initial blog surface for Stream E (docs/BACKEND_PLAN.md §5): a few
- * evergreen categories and the launch articles that satisfy the AdSense content
- * requirement — CV guide, interview prep, graduate/NGO/Harare and cruise guides.
+ * The blog the site launches with: four topics and the career guides.
  *
- * Idempotent (updateOrCreate on slug) so it can run alongside a fresh seed or on
- * its own: `php artisan db:seed --class=Database\Seeders\SeoContentSeeder`.
+ * Each guide's text is its own file in database/seeders/articles/{slug}.html
+ * (a full article, 1,000 words or more), so the wording can be read and
+ * reviewed without wading through PHP.
+ *
+ * Safe to run again, and safe to run on the live site
+ * (`php artisan db:seed --class=Database\\Seeders\\SeoContentSeeder --force`):
+ * a guide that is not there yet is added, and one still holding its short
+ * launch placeholder gets the full text. An article an editor has since
+ * worked on in the admin is left exactly as it is.
  */
 class SeoContentSeeder extends Seeder
 {
+    /** An article with fewer words than this is a launch placeholder, never an editor's work. */
+    public const PLACEHOLDER_WORDS = 300;
+
     public function run(): void
     {
         $categories = $this->seedCategories();
+        $now = now();
 
-        foreach ($this->articles() as $i => $article) {
-            $categorySlug = $article['category'];
+        foreach (self::guides() as $i => $guide) {
+            $values = [
+                'article_category_id' => $categories[$guide['category']]->id,
+                'title' => $guide['title'],
+                'excerpt' => $guide['excerpt'],
+                'body' => self::body($guide['slug']),
+                'hub' => $guide['hub'] ?? null,
+                'author_name' => 'Editorial Team',
+                'meta_description' => $guide['excerpt'],
+                'status' => 'published',
+                'noindex' => false,
+            ];
 
-            Article::updateOrCreate(
-                ['slug' => $article['slug']],
-                [
-                    'article_category_id' => $categories[$categorySlug]->id ?? null,
-                    'title' => $article['title'],
-                    'excerpt' => $article['excerpt'],
-                    'body' => $article['body'],
-                    'hub' => $article['hub'] ?? null,
-                    'author_name' => $article['author'] ?? 'Editorial Team',
-                    'meta_description' => $article['excerpt'],
-                    'status' => 'published',
-                    'noindex' => false,
-                    // Stagger publish dates so the sitemap/order looks natural.
-                    'published_at' => Carbon::parse('2026-07-01')->addDays($i * 3),
-                ],
-            );
+            $article = Article::where('slug', $guide['slug'])->first();
+
+            if ($article === null) {
+                // A minute apart, so the blog lists them in the order below, first one on top.
+                Article::create(['slug' => $guide['slug'], 'published_at' => $now->copy()->subMinutes($i)] + $values);
+
+                continue;
+            }
+
+            if (str_word_count(strip_tags((string) $article->body)) < self::PLACEHOLDER_WORDS) {
+                $article->update($values);
+            }
         }
+    }
+
+    /** The text of one guide, from its file. */
+    public static function body(string $slug): string
+    {
+        $path = __DIR__.'/articles/'.$slug.'.html';
+
+        if (! is_file($path)) {
+            throw new RuntimeException("The guide {$slug} has no text: {$path} is missing.");
+        }
+
+        return trim((string) file_get_contents($path));
     }
 
     /**
@@ -77,78 +104,130 @@ class SeoContentSeeder extends Seeder
     }
 
     /**
-     * The launch article set. Bodies are real, publishable HTML (trimmed here
-     * for the seed; expand in the CMS later).
+     * The guides, in the order the blog lists them. The excerpt is also the
+     * page's search description, so each stays under about 160 characters.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{slug: string, category: string, title: string, excerpt: string, hub?: string}>
      */
-    private function articles(): array
+    public static function guides(): array
     {
         return [
             [
                 'slug' => 'ats-friendly-cv-guide-zimbabwe',
                 'category' => 'cv-and-careers',
-                'title' => 'How to Write an ATS-Friendly CV (Zimbabwe 2026 Guide)',
-                'excerpt' => 'A step-by-step guide to building a CV that passes applicant tracking systems and lands interviews — with a Zimbabwe-specific template.',
-                'body' => '<p>Most employers now screen CVs with an Applicant Tracking System (ATS) before a human ever sees them. This guide shows you how to structure a CV that scores well.</p>'
-                    .'<h2>1. Use a clean, single-column layout</h2><p>Avoid tables, text boxes and images — ATS parsers often drop them. Stick to standard headings: <em>Summary, Experience, Education, Skills</em>.</p>'
-                    .'<h2>2. Mirror the job description</h2><p>Match your skills to the exact keywords in the advert. Applying for a "Monitoring &amp; Evaluation Officer" role? Use that phrase verbatim.</p>'
-                    .'<h2>3. Quantify your impact</h2><p>"Increased fundraising by 40%" beats "responsible for fundraising". Numbers make achievements scannable.</p>'
-                    .'<h2>4. Keep it to two pages</h2><p>Recruiters spend seconds per CV. Lead with your strongest, most recent experience.</p>',
+                'title' => 'How to Write a CV That Gets Shortlisted in Zimbabwe',
+                'excerpt' => 'Layout, wording and what to leave out: how to write a CV that screening software and busy recruiters in Zimbabwe can both read.',
+            ],
+            [
+                'slug' => 'job-scams-zimbabwe-how-to-spot',
+                'category' => 'zimbabwe-job-market',
+                'title' => 'Job Scams in Zimbabwe: How to Spot a Fake Vacancy',
+                'excerpt' => 'The warning signs, the most common scams and how to check an advert is real before you send money or documents to anyone.',
+                'hub' => Hubs::ZIMBABWE,
+            ],
+            [
+                'slug' => 'cover-letter-zimbabwe-guide',
+                'category' => 'cv-and-careers',
+                'title' => 'How to Write an Application Letter That Gets Read (With Example)',
+                'excerpt' => 'A simple four-part structure for a job application letter, a complete example you can adapt, and the mistakes that get letters rejected.',
+            ],
+            [
+                'slug' => 'how-to-apply-for-a-job-by-email',
+                'category' => 'cv-and-careers',
+                'title' => 'How to Apply for a Job by Email: Subject Lines, Attachments and Follow-Up',
+                'excerpt' => 'Most jobs in Zimbabwe are applied for by email. Get the subject line, the message, the attachments and the timing right.',
             ],
             [
                 'slug' => 'interview-preparation-checklist',
                 'category' => 'cv-and-careers',
-                'title' => 'The Interview Preparation Checklist That Gets Offers',
-                'excerpt' => 'From researching the employer to the questions you should ask — a practical checklist to walk into any interview prepared.',
-                'body' => '<p>Preparation is the single biggest predictor of interview success. Work through this checklist the day before.</p>'
-                    .'<h2>Research the organisation</h2><p>Know their mission, recent news and who will interview you. For NGOs, read their latest annual report.</p>'
-                    .'<h2>Prepare STAR stories</h2><p>Structure answers as <strong>Situation, Task, Action, Result</strong>. Have three ready for common competency questions.</p>'
-                    .'<h2>Ask great questions</h2><p>"What does success look like in the first 90 days?" signals seriousness and helps you assess fit.</p>',
+                'title' => 'Job Interview Preparation Checklist: From Invitation to Follow-Up',
+                'excerpt' => 'What to research, which documents to carry, how to prepare your answers and what to do afterwards, for in-person and online interviews.',
+            ],
+            [
+                'slug' => 'common-interview-questions-answers',
+                'category' => 'cv-and-careers',
+                'title' => '12 Common Interview Questions and How to Answer Them',
+                'excerpt' => 'The questions almost every interview panel asks, what they are really checking, and how to build a strong answer to each one.',
             ],
             [
                 'slug' => 'graduate-jobs-harare',
                 'category' => 'zimbabwe-job-market',
-                'title' => 'Finding Graduate Jobs in Harare: Where to Start',
-                'excerpt' => 'A guide for recent graduates on breaking into the Harare job market — the sectors hiring, internships and how to stand out.',
+                'title' => 'Graduate Jobs in Harare: Where to Look and How to Get Hired',
+                'excerpt' => 'Where entry-level jobs are really advertised, how to turn attachment into experience, and a weekly routine for your first job search.',
                 'hub' => Hubs::ZIMBABWE,
-                'body' => '<p>Graduating into the Harare job market is competitive, but there are clear paths in. Here is where to focus.</p>'
-                    .'<h2>Target growth sectors</h2><p>Fintech, telecoms, agriculture-tech and development organisations continue to recruit graduates. Follow their careers pages.</p>'
-                    .'<h2>Use internships as a bridge</h2><p>Many employers convert strong interns to permanent roles. Treat every internship as a three-month interview.</p>'
-                    .'<h2>Build a professional network</h2><p>Attend industry meetups and use LinkedIn. Referrals still fill a large share of entry-level roles.</p>',
+            ],
+            [
+                'slug' => 'cv-with-no-experience',
+                'category' => 'cv-and-careers',
+                'title' => 'How to Write a CV With No Work Experience',
+                'excerpt' => 'A first CV for school leavers, students and new graduates: what counts as experience, how to lay it out and what to leave off.',
+            ],
+            [
+                'slug' => 'industrial-attachment-zimbabwe',
+                'category' => 'zimbabwe-job-market',
+                'title' => 'How to Find an Industrial Attachment Place in Zimbabwe',
+                'excerpt' => 'When to start, where to look, how to approach companies and how to turn your attachment year into a job offer.',
+                'hub' => Hubs::ZIMBABWE,
+            ],
+            [
+                'slug' => 'government-jobs-zimbabwe',
+                'category' => 'zimbabwe-job-market',
+                'title' => 'How to Apply for Government, Council and Parastatal Jobs in Zimbabwe',
+                'excerpt' => 'Where public sector vacancies are advertised, the documents they ask for and how to submit an application that passes screening.',
+                'hub' => Hubs::ZIMBABWE,
             ],
             [
                 'slug' => 'ngo-jobs-zimbabwe-guide',
                 'category' => 'zimbabwe-job-market',
-                'title' => 'How to Land NGO Jobs in Zimbabwe',
-                'excerpt' => 'The development sector is a major employer in Zimbabwe. Learn what NGOs look for and how to tailor your application.',
+                'title' => 'How to Get an NGO Job in Zimbabwe',
+                'excerpt' => 'How recruitment works at NGOs and UN agencies, what the adverts really ask for, and the usual ways in when you have no NGO experience.',
                 'hub' => Hubs::ZIMBABWE,
-                'body' => '<p>NGOs and development partners are among Zimbabwe&rsquo;s largest formal employers. Applications, though, are specific.</p>'
-                    .'<h2>Speak the sector&rsquo;s language</h2><p>Terms like <em>M&amp;E, safeguarding, logframe</em> and <em>donor compliance</em> matter. Reflect them where genuine.</p>'
-                    .'<h2>Show impact, not duties</h2><p>Funders care about outcomes. Frame your experience around measurable results for beneficiaries.</p>'
-                    .'<h2>Prepare for values-based interviews</h2><p>Expect questions on ethics, inclusion and community engagement.</p>',
+            ],
+            [
+                'slug' => 'job-application-documents-zimbabwe',
+                'category' => 'cv-and-careers',
+                'title' => 'Documents to Get Ready Before You Start Job Hunting',
+                'excerpt' => 'Certified copies, certificates, referees, police clearance and scans: prepare them once so you can apply for any job the same day.',
+            ],
+            [
+                'slug' => 'salary-negotiation-zimbabwe',
+                'category' => 'cv-and-careers',
+                'title' => 'Expected Salary: How to Answer and Negotiate a Job Offer in Zimbabwe',
+                'excerpt' => 'How to find a fair figure, what to say when asked your expected salary, and how to weigh currency, allowances and benefits in an offer.',
+            ],
+            [
+                'slug' => 'linkedin-profile-job-seekers-zimbabwe',
+                'category' => 'cv-and-careers',
+                'title' => 'How to Build a LinkedIn Profile That Gets You Noticed',
+                'excerpt' => 'Recruiters search LinkedIn before they advertise. Set up your photo, headline, experience and settings so they can find you.',
             ],
             [
                 'slug' => 'cruise-ship-jobs-zimbabweans-guide',
                 'category' => 'cruise-ship-jobs',
                 'title' => 'Cruise Ship Jobs for Zimbabweans: The Complete Guide',
-                'excerpt' => 'Contracts, certifications, recruitment agencies and what life at sea is really like — everything a Zimbabwean applicant needs to know.',
+                'excerpt' => 'The jobs on board, how cruise lines really hire, what contracts and pay look like, and which costs are genuine and which are scams.',
                 'hub' => Hubs::CRUISE_SHIP,
-                'body' => '<p>Cruise lines hire thousands of hospitality, galley and deck crew each year, and Zimbabweans are well represented. Here is how to get started.</p>'
-                    .'<h2>Understand the contracts</h2><p>Contracts typically run 4&ndash;8 months with long working days, followed by paid leave. Salaries are often tip-supplemented.</p>'
-                    .'<h2>Get the right certifications</h2><p>Most roles require a valid passport, a medical (ENG1 or equivalent) and STCW basic safety training.</p>'
-                    .'<h2>Apply through verified agencies</h2><p>Use only recognised hiring partners. Never pay large upfront "placement" fees — a common scam.</p>',
+            ],
+            [
+                'slug' => 'cruise-ship-documents-interview-checklist',
+                'category' => 'cruise-ship-jobs',
+                'title' => 'Cruise Ship Job Documents and Interview: A Step-by-Step Checklist',
+                'excerpt' => 'Passport, medical, STCW safety training, police clearance and visas explained in the order you need them, plus what the interview covers.',
+                'hub' => Hubs::CRUISE_SHIP,
             ],
             [
                 'slug' => 'remote-work-from-zimbabwe',
                 'category' => 'remote-work',
-                'title' => 'Landing Remote Jobs From Zimbabwe: A Practical Playbook',
-                'excerpt' => 'Global companies increasingly hire remotely. Here is how to position yourself, get paid and manage the practicalities from Zimbabwe.',
+                'title' => 'How to Get a Remote Job From Zimbabwe: A Practical Playbook',
+                'excerpt' => 'How to tell which remote jobs are open to Zimbabweans, show your work to foreign employers and sort out contracts and payment.',
                 'hub' => Hubs::REMOTE,
-                'body' => '<p>Remote work opens global salaries to Zimbabwean talent. The competition is worldwide, so positioning matters.</p>'
-                    .'<h2>Build a portfolio, not just a CV</h2><p>For engineering, design and writing roles, demonstrable work beats credentials. Ship a public portfolio.</p>'
-                    .'<h2>Solve the payment question</h2><p>Understand your options for receiving international payments and the tax implications before you sign.</p>'
-                    .'<h2>Master async communication</h2><p>Clear written updates and reliable time-zone overlap make you easy to hire and keep.</p>',
+            ],
+            [
+                'slug' => 'working-remotely-from-zimbabwe-setup',
+                'category' => 'remote-work',
+                'title' => 'Working Remotely From Zimbabwe: Power, Internet and Time Zones',
+                'excerpt' => 'Backup power, two internet connections, time zone overlap and communication habits that make you dependable to an employer abroad.',
+                'hub' => Hubs::REMOTE,
             ],
         ];
     }

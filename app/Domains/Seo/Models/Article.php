@@ -53,7 +53,7 @@ class Article extends Model
     }
 
     /**
-     * Published and not scheduled for the future — the public visibility rule.
+     * Published and not scheduled for the future - the public visibility rule.
      *
      * @param  Builder<Article>  $query
      */

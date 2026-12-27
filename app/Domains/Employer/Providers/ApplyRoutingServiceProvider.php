@@ -8,7 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Wires up apply routing — the maintenance side of it.
+ * Wires up apply routing - the maintenance side of it.
  *
  * Day to day, JobPostObserver keeps each post's public listing current, so this
  * provider only registers the two reconcile commands and the sweep that catches
@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * Follows the AggregationServiceProvider pattern (a single line in
  * bootstrap/providers.php, everything else inside the domain) and, like it,
- * assumes real cron runs `schedule:run` every minute — see docs/BACKEND_PLAN §7.
+ * assumes real cron runs `schedule:run` every minute - see docs/BACKEND_PLAN §7.
  */
 class ApplyRoutingServiceProvider extends ServiceProvider
 {

@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A2 — Aggregation (docs/BACKEND_PLAN.md §5, docs/AGGREGATION.md).
+ * Stream A2 - Aggregation (docs/BACKEND_PLAN.md §5, docs/AGGREGATION.md).
  *
  * The source registry: every site/feed we ingest from. Seeded from the
  * blueprint §6 list by Database\Seeders\SourceSeeder. A2 OWNS this table.
@@ -32,7 +32,7 @@ return new class extends Migration
 
             $table->boolean('is_enabled')->default(true);
 
-            // robots.txt / ToS compliance (documented per source — see docs/AGGREGATION.md §Compliance).
+            // robots.txt / ToS compliance (documented per source - see docs/AGGREGATION.md §Compliance).
             $table->boolean('robots_allowed')->default(true);
             $table->text('robots_notes')->nullable();
             $table->text('tos_notes')->nullable();

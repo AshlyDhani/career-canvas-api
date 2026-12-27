@@ -12,22 +12,36 @@ use Carbon\CarbonInterface;
 /**
  * Generates the XML sitemaps, robots.txt and llms.txt (docs/BACKEND_PLAN.md §5
  * / Stream E DoD). The sitemap INDEX points at per-hub job sitemaps + an article
- * sitemap; each <url> links a public frontend page. Expired jobs are excluded
- * (they carry noindex) so the sitemap only advertises live, indexable pages.
+ * sitemap; each <url> links a public frontend page. Closed jobs stay listed for
+ * as long as their page is on the site (the 90-day retention window), at a low
+ * priority; once purged they drop out.
  *
  * Child sitemaps are served by this API (config seo.api_url); the pages they
  * list live on the public frontend (config seo.frontend_url).
+ *
+ * A page an admin hid from search engines (PageOverrides) is left out of every
+ * sitemap, and robots.txt carries the lines they added in SEO settings.
  */
 final class SitemapService
 {
+    /** Crawlers that collect pages to train AI models, not to send visitors. */
+    public const AI_CRAWLERS = [
+        'GPTBot', 'Google-Extended', 'CCBot', 'ClaudeBot', 'anthropic-ai',
+        'Applebot-Extended', 'Bytespider', 'meta-externalagent', 'cohere-ai',
+    ];
+
     public function __construct(private readonly JobDataSource $jobs) {}
 
     /**
-     * Sitemap index: one <sitemap> per hub plus the articles sitemap.
+     * Sitemap index: the site-wide pages (when this app serves them), one
+     * <sitemap> per hub, plus the articles sitemap.
      */
     public function index(): string
     {
         $entries = [];
+        if (SiteUrl::isServedByThisApp()) {
+            $entries[] = $this->sitemapNode($this->publicSitemapUrl('sitemap-pages.xml'));
+        }
         foreach (Hubs::slugs() as $hub) {
             $entries[] = $this->sitemapNode($this->publicSitemapUrl("sitemap-{$hub}.xml"));
         }
@@ -40,8 +54,34 @@ final class SitemapService
     }
 
     /**
+     * Site-wide pages of the Blade website: home, the browse pages and the
+     * candidate and employer tools.
+     */
+    public function pages(): string
+    {
+        $urls = [
+            $this->url(SiteUrl::home(), changefreq: 'daily', priority: '1.0'),
+            $this->url(SiteUrl::to('/categories'), changefreq: 'daily', priority: '0.7'),
+            $this->url(SiteUrl::to('/companies'), changefreq: 'daily', priority: '0.6'),
+            $this->url(SiteUrl::to('/faq'), changefreq: 'weekly', priority: '0.6'),
+            $this->url(SiteUrl::to('/about'), changefreq: 'monthly', priority: '0.5'),
+            $this->url(SiteUrl::to('/contact'), changefreq: 'monthly', priority: '0.5'),
+        ];
+
+        // The tools: CV builder, CV writing, candidate registration, employer sign-up, advertising.
+        foreach (['/cv/builder', '/cv', '/talent/register', '/talent', '/employer', '/advertise'] as $path) {
+            $urls[] = $this->url(SiteUrl::to($path), changefreq: 'monthly', priority: '0.6');
+        }
+
+        // The job listing is not here on purpose: /jobs is the same page as
+        // /zimbabwe, and every hub, category and town page is in its hub's sitemap.
+
+        return $this->urlset($urls);
+    }
+
+    /**
      * Per-hub sitemap: hub landing + category/location/company facet pages +
-     * every live job in that hub.
+     * every live job in that hub, then the closed jobs still on the site.
      */
     public function hub(string $hub): string
     {
@@ -61,8 +101,20 @@ final class SitemapService
         foreach ($this->jobs->companies($hub) as $facet) {
             $urls[] = $this->url(SiteUrl::company($facet->slug), changefreq: 'weekly', priority: '0.5');
         }
-        foreach ($this->jobs->forHub($hub, (int) config('seo.sitemap.max_urls', 50000)) as $job) {
+        $max = (int) config('seo.sitemap.max_urls', 50000);
+
+        foreach ($this->jobs->forHub($hub, $max) as $job) {
             $urls[] = $this->jobUrl($job);
+        }
+
+        // Closed listings keep their pages (and their search traffic) until purged.
+        foreach ($this->jobs->closedForHub($hub, max(0, $max - count($urls))) as $job) {
+            $urls[] = $this->url(
+                SiteUrl::job($job->slug),
+                lastmod: $job->updatedAt ?? $job->validThrough,
+                changefreq: 'monthly',
+                priority: '0.3',
+            );
         }
 
         return $this->urlset($urls);
@@ -93,26 +145,48 @@ final class SitemapService
     }
 
     /**
-     * robots.txt — allow crawling, disallow the API surface, point at the index.
+     * robots.txt - allow crawling, disallow the API surface, point at the index.
      */
     public function robotsTxt(): string
     {
         $sitemap = $this->publicSitemapUrl('sitemap.xml');
 
-        return implode("\n", [
+        $lines = [
             'User-agent: *',
             'Allow: /',
             'Disallow: /api/',
             'Disallow: /dashboard/',
             'Disallow: /account/',
+            'Disallow: /admin',
+            'Disallow: /employer/',
+            'Disallow: /embed/',
+            'Disallow: /go/',
             '',
-            "Sitemap: {$sitemap}",
-            '',
-        ]);
+        ];
+
+        if (filter_var(config('seo.robots.block_ai'), FILTER_VALIDATE_BOOLEAN)) {
+            foreach (self::AI_CRAWLERS as $agent) {
+                $lines[] = "User-agent: {$agent}";
+            }
+            $lines[] = 'Disallow: /';
+            $lines[] = '';
+        }
+
+        // Lines an admin added in SEO settings, as they typed them.
+        $extra = trim(str_replace(["\r\n", "\r"], "\n", (string) config('seo.robots.extra')));
+        if ($extra !== '') {
+            array_push($lines, ...explode("\n", $extra));
+            $lines[] = '';
+        }
+
+        $lines[] = "Sitemap: {$sitemap}";
+        $lines[] = '';
+
+        return implode("\n", $lines);
     }
 
     /**
-     * llms.txt — a concise, link-first map of the site for LLM crawlers
+     * llms.txt - a concise, link-first map of the site for LLM crawlers
      * (https://llmstxt.org). Lists the hubs and the latest guides.
      */
     public function llmsTxt(): string
@@ -131,6 +205,12 @@ final class SitemapService
         foreach (Hubs::all() as $hub) {
             $lines[] = "- [{$hub->title}](".SiteUrl::hub($hub->slug).'): '.$hub->description;
         }
+        $lines[] = '';
+        $lines[] = '## Help';
+        $lines[] = '';
+        $lines[] = '- [Frequently asked questions]('.SiteUrl::to('/faq').'): finding jobs in Zimbabwe, applying safely, CVs, remote and cruise ship work, posting a vacancy';
+        $lines[] = '- [About]('.SiteUrl::to('/about').'): what the site is, where its vacancies come from and how it is paid for';
+        $lines[] = '- [Contact]('.SiteUrl::to('/contact').'): report a listing, employer and advertising enquiries, privacy requests';
         $lines[] = '';
         $lines[] = '## Guides';
         $lines[] = '';
@@ -166,6 +246,11 @@ final class SitemapService
 
     private function url(string $loc, ?CarbonInterface $lastmod = null, string $changefreq = 'weekly', string $priority = '0.5'): string
     {
+        // Hidden from search engines by an admin: it has no place in a sitemap.
+        if (app(PageOverrides::class)->hidden($loc)) {
+            return '';
+        }
+
         $parts = ['    <loc>'.$this->esc($loc).'</loc>'];
         if ($lastmod !== null) {
             $parts[] = '    <lastmod>'.$lastmod->toIso8601String().'</lastmod>';
@@ -191,6 +276,8 @@ final class SitemapService
      */
     private function urlset(array $urls): string
     {
+        $urls = array_values(array_filter($urls, fn (string $url): bool => $url !== ''));
+
         return $this->document(
             'urlset',
             $urls === [] ? '' : "\n".implode("\n", $urls)."\n",

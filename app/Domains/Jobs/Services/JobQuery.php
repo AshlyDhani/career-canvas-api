@@ -3,11 +3,13 @@
 namespace App\Domains\Jobs\Services;
 
 use App\Domains\Jobs\Models\Job;
+use App\Domains\Jobs\Support\CategoryTaxonomy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 
 /**
- * Builds the public job-listing query from validated filter input — shared by
+ * Builds the public job-listing query from validated filter input - shared by
  * the global (/api/jobs) and hub-scoped (/api/hubs/{hub}/jobs) endpoints.
  *
  * Full-text search (docs/BACKEND_PLAN.md §5) has two backends:
@@ -24,8 +26,11 @@ class JobQuery
      */
     public function build(array $filters): Builder
     {
-        $query = Job::query()->published()
+        // Listings closed within the last 30 days stay visible (marked expired),
+        // always after the open ones.
+        $query = Job::query()->viewable()
             ->with(['hub', 'company', 'category', 'tags']);
+        self::closedLast($query);
 
         $this->applyTextSearch($query, $this->term($filters));
         $this->applyFacetFilters($query, $filters);
@@ -151,11 +156,17 @@ class JobQuery
         if ($categories = $this->list($filters, 'category')) {
             $wantsRemote = (bool) array_filter($categories, fn ($c) => strcasecmp($c, 'remote') === 0);
             $real = array_values(array_filter($categories, fn ($c) => strcasecmp($c, 'remote') !== 0));
+            // Old category slugs and labels still filter: they resolve to the
+            // fixed category that absorbed them.
+            $slugs = array_values(array_unique(array_merge(
+                $real,
+                array_filter(array_map(fn ($c) => CategoryTaxonomy::resolve((string) $c), $real)),
+            )));
 
-            $query->where(function (Builder $w) use ($real, $wantsRemote) {
+            $query->where(function (Builder $w) use ($real, $slugs, $wantsRemote) {
                 if ($real) {
                     $w->orWhereHas('category', fn (Builder $c) => $c
-                        ->whereIn('slug', $real)
+                        ->whereIn('slug', $slugs)
                         ->orWhereIn('name', $real));
                 }
                 if ($wantsRemote) {
@@ -219,7 +230,7 @@ class JobQuery
      *
      * @param  Builder<Job>  $query
      */
-    public static function orderRandomly(Builder|\Illuminate\Database\Eloquent\Relations\Relation $query, ?int $seed = null): void
+    public static function orderRandomly(Builder|Relation $query, ?int $seed = null): void
     {
         $seed ??= intdiv(time(), 600);
 
@@ -227,12 +238,21 @@ class JobQuery
             ->orderBy('id');
     }
 
+    /** Sort closed listings after open ones; must run before any other orderBy. */
+    public static function closedLast(Builder|Relation $query): void
+    {
+        $query->orderByRaw(
+            'case when status = ? or (deadline_at is not null and deadline_at < ?) then 1 else 0 end',
+            ['expired', now()],
+        );
+    }
+
     /**
      * @param  Builder<Job>  $query
      */
     private function applySort(Builder $query, ?string $sort, ?string $term, ?int $seed = null): void
     {
-        $sort ??= $term !== null ? 'relevance' : 'random';
+        $sort ??= $term !== null ? 'relevance' : 'newest';
 
         switch ($sort) {
             case 'random':

@@ -28,7 +28,7 @@ class SourceFactory extends Factory
             'default_currency' => 'USD',
             'is_enabled' => true,
             'robots_allowed' => true,
-            'robots_notes' => 'Test fixture — robots allow.',
+            'robots_notes' => 'Test fixture - robots allow.',
             'tos_notes' => 'Test fixture.',
             'fetch_frequency_minutes' => 360,
             'last_run_at' => null,

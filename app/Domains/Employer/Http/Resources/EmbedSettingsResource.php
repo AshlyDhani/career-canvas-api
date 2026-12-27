@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * The §5.1 embed configuration as seen by the OWNING employer's dashboard.
- * This is the only place the opaque `embed_token` is ever serialized — it is
+ * This is the only place the opaque `embed_token` is ever serialized - it is
  * hidden on the model and never appears in public/company/job payloads.
  *
  * @mixin EmployerProfile

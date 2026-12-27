@@ -23,7 +23,7 @@ class StructuredDataController extends Controller
     ) {}
 
     /**
-     * GET /api/seo/jobs/{slug}/json-ld — JobPosting + BreadcrumbList for a job.
+     * GET /api/seo/jobs/{slug}/json-ld - JobPosting + BreadcrumbList for a job.
      */
     public function job(string $slug): JsonResponse
     {
@@ -49,7 +49,7 @@ class StructuredDataController extends Controller
     }
 
     /**
-     * GET /api/seo/organization — site-wide Organization graph.
+     * GET /api/seo/organization - site-wide Organization graph.
      */
     public function organization(): JsonResponse
     {

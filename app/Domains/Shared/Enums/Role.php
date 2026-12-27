@@ -15,10 +15,13 @@ enum Role: string
     case Employer = 'employer';
     case Admin = 'admin';
 
+    /** A business that books adverts (/advertise). Made by a booking or on the advertiser panel, never chosen at API sign-up. */
+    case Advertiser = 'advertiser';
+
     /**
      * Roles a user is allowed to self-select at registration.
      *
-     * `admin` is intentionally excluded — it is granted server-side only.
+     * `admin` is intentionally excluded - it is granted server-side only.
      *
      * @return array<int, string>
      */

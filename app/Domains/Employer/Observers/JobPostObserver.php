@@ -12,7 +12,7 @@ use App\Domains\Employer\Services\JobPostSyndicationService;
  * JobPostController: a post's status changes from seven different actions
  * (update, submit, close, renew, approve, reject, delete) plus seeders and
  * future admin tooling, and a listing left behind after a post closes is worse
- * than one that never appeared — it is a live Apply button on a dead job.
+ * than one that never appeared - it is a live Apply button on a dead job.
  */
 class JobPostObserver
 {
@@ -28,7 +28,7 @@ class JobPostObserver
         $this->syndication->sync($post);
     }
 
-    /** Soft delete — take the listing down but keep the row. */
+    /** Soft delete - take the listing down but keep the row. */
     public function deleted(JobPost $post): void
     {
         $this->syndication->withdraw($post);

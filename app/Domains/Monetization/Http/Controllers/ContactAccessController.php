@@ -20,17 +20,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — contact-access purchases (Module 10): the paid half of Stream C's
+ * Stream D - contact-access purchases (Module 10): the paid half of Stream C's
  * consent gate. An employer can ONLY buy access once the candidate has accepted
  * their Stream C contact-unlock request (CONSENT). Paying never substitutes for
- * consent — both gates must be open before contact is revealed (revelation
+ * consent - both gates must be open before contact is revealed (revelation
  * itself stays in Stream C's resource).
  */
 class ContactAccessController extends Controller
 {
     public function __construct(private readonly CreditLedger $ledger) {}
 
-    /** GET /api/employer/contact-access — the employer's own purchases. */
+    /** GET /api/employer/contact-access - the employer's own purchases. */
     public function index(Request $request): JsonResponse
     {
         $purchases = ContactAccessPurchase::where('user_id', $request->user()->id)
@@ -41,7 +41,7 @@ class ContactAccessController extends Controller
     }
 
     /**
-     * POST /api/employer/contact-access — buy access to a consenting candidate.
+     * POST /api/employer/contact-access - buy access to a consenting candidate.
      * `pay_with=credits` activates immediately; `pay_with=payment` opens a pending
      * manual payment that activates on admin confirmation.
      */
@@ -66,7 +66,7 @@ class ContactAccessController extends Controller
         $days = (int) config('monetization.durations.contact_access_days');
 
         if ($data['pay_with'] === 'credits') {
-            // Debit first — throws INSUFFICIENT_CREDITS (422) before recording access.
+            // Debit first - throws INSUFFICIENT_CREDITS (422) before recording access.
             $this->ledger->spend($user, $creditCost, CreditReason::ContactAccess, "Contact access to candidate #{$candidateId}", 'candidate_user', $candidateId);
 
             $purchase = ContactAccessPurchase::updateOrCreate(

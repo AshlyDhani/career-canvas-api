@@ -13,14 +13,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — admin ad-slot management (Module 12). Full CRUD over ad inventory;
+ * Stream D - admin ad-slot management (Module 12). Full CRUD over ad inventory;
  * the public read is AdPlacementController in the Monetization domain.
  */
 class AdPlacementController extends Controller
 {
     public function __construct(private readonly AdminAudit $audit) {}
 
-    /** GET /api/admin/ad-placements — all ad slots (any status). */
+    /** GET /api/admin/ad-placements - all ad slots (any status). */
     public function index(Request $request): JsonResponse
     {
         $ads = AdPlacement::orderBy('slot')->orderBy('position')
@@ -29,7 +29,7 @@ class AdPlacementController extends Controller
         return ApiResponse::paginated($ads, AdPlacementResource::collection($ads));
     }
 
-    /** POST /api/admin/ad-placements — create a slot. */
+    /** POST /api/admin/ad-placements - create a slot. */
     public function store(StoreAdPlacementRequest $request): JsonResponse
     {
         $ad = AdPlacement::create($request->validated());
@@ -39,7 +39,7 @@ class AdPlacementController extends Controller
         return ApiResponse::success(new AdPlacementResource($ad), status: 201);
     }
 
-    /** PATCH /api/admin/ad-placements/{adPlacement} — edit a slot. */
+    /** PATCH /api/admin/ad-placements/{adPlacement} - edit a slot. */
     public function update(UpdateAdPlacementRequest $request, AdPlacement $adPlacement): JsonResponse
     {
         $adPlacement->update($request->validated());
@@ -49,7 +49,7 @@ class AdPlacementController extends Controller
         return ApiResponse::success(new AdPlacementResource($adPlacement->fresh()));
     }
 
-    /** DELETE /api/admin/ad-placements/{adPlacement} — remove a slot. */
+    /** DELETE /api/admin/ad-placements/{adPlacement} - remove a slot. */
     public function destroy(Request $request, AdPlacement $adPlacement): JsonResponse
     {
         $this->audit->record($request->user(), 'delete_ad_placement', $adPlacement);

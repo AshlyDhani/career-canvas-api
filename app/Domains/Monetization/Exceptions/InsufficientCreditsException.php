@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — thrown when a credit spend would overdraw the balance. Self-renders
+ * Stream D - thrown when a credit spend would overdraw the balance. Self-renders
  * as a 422 in the shared envelope so callers get a stable INSUFFICIENT_CREDITS
  * code rather than a generic error.
  */

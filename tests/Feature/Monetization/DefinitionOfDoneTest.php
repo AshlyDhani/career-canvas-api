@@ -32,7 +32,7 @@ it('DoD 1: marks a job featured only after the payment is confirmed', function (
 
     $paymentId = $create->json('data.id');
 
-    // Still not featured — payment is only pending.
+    // Still not featured - payment is only pending.
     expect($post->fresh()->is_featured)->toBeFalse();
     expect(FeaturedPlacement::count())->toBe(0);
 

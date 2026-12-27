@@ -3,7 +3,7 @@
 namespace App\Domains\Monetization\Enums;
 
 /**
- * Stream D — what a payment buys. Confirmation routes the payment to the matching
+ * Stream D - what a payment buys. Confirmation routes the payment to the matching
  * fulfilment in App\Domains\Monetization\Services\PaymentFulfillment.
  */
 enum PaymentPurpose: string

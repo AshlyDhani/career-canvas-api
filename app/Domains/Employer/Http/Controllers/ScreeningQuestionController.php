@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream C — per-job screening questions (owner-managed).
+ * Stream C - per-job screening questions (owner-managed).
  */
 class ScreeningQuestionController extends Controller
 {

@@ -3,7 +3,7 @@
 namespace App\Domains\Jobs\Enums;
 
 /**
- * Employment types — mirrors the frontend `type` filter (src/routes/jobs.tsx).
+ * Employment types - mirrors the frontend `type` filter (src/routes/jobs.tsx).
  */
 enum EmploymentType: string
 {

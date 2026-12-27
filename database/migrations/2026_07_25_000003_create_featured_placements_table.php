@@ -5,11 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Monetization (Module 10). Featured / sponsored placements.
+ * Stream D - Monetization (Module 10). Featured / sponsored placements.
  *
- * The source of truth for a paid promotion window over a job. The job itself —
+ * The source of truth for a paid promotion window over a job. The job itself -
  * a Stream C `job_posts` row (direct) or a Stream A `job_listings` row
- * (aggregated) — is referenced BY VALUE via (placeable_type, placeable_id); no
+ * (aggregated) - is referenced BY VALUE via (placeable_type, placeable_id); no
  * FK, because Stream D never alters those tables (docs/BACKEND_PLAN.md §3).
  *
  * Activated by a confirmed payment or a credit spend. `hub` is denormalised so

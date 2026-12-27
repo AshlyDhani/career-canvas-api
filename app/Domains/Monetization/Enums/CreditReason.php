@@ -2,7 +2,7 @@
 
 namespace App\Domains\Monetization\Enums;
 
-/** Stream D — why a credit ledger entry was written (Module 10). */
+/** Stream D - why a credit ledger entry was written (Module 10). */
 enum CreditReason: string
 {
     case Purchase = 'purchase';       // +grant from a confirmed credit_topup payment

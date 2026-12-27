@@ -5,11 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Analytics (Module 13). Hub-segmented event log.
+ * Stream D - Analytics (Module 13). Hub-segmented event log.
  *
- * A single append-only stream of product events — job views, searches,
+ * A single append-only stream of product events - job views, searches,
  * applications, CV registrations/downloads, employer registrations, conversions
- * and CV-writing leads — each stamped with the `hub` it happened in so every
+ * and CV-writing leads - each stamped with the `hub` it happened in so every
  * metric can be sliced per hub. The subject is referenced BY VALUE.
  */
 return new class extends Migration

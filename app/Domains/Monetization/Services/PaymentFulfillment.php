@@ -17,10 +17,10 @@ use App\Domains\Monetization\Models\Payment;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stream D — turns a CONFIRMED payment into the thing it bought (Module 10).
+ * Stream D - turns a CONFIRMED payment into the thing it bought (Module 10).
  *
  * This is the payoff of the manual payment-confirmation workflow: an admin flips
- * a payment to `confirmed`, and this service performs the matching side effect —
+ * a payment to `confirmed`, and this service performs the matching side effect -
  * granting credits, activating a featured placement, unlocking contact access,
  * or flipping white-label branding. Cross-stream effects are applied through the
  * OWNER's Eloquent model (JobPost, EmployerProfile, …), never by altering their
@@ -43,7 +43,7 @@ class PaymentFulfillment
                 PaymentPurpose::ContactAccess => $this->activateContactAccess($payment),
                 PaymentPurpose::WhiteLabel => $this->enableWhiteLabel($payment),
                 // premium_template, paid_posting, cv_writing, ad_placement carry
-                // no automatic side effect — the confirmed payment IS the record
+                // no automatic side effect - the confirmed payment IS the record
                 // of entitlement / order. Nothing further to do here.
                 default => null,
             };
@@ -125,7 +125,7 @@ class PaymentFulfillment
         }
 
         // Flip the §5.1 embed branding flag off (white-label). Stream D owns this
-        // flag by design — see EmployerProfile::resolvedEmbedSettings().
+        // flag by design - see EmployerProfile::resolvedEmbedSettings().
         $settings = $profile->resolvedEmbedSettings();
         $settings['branding'] = false;
         $profile->update(['embed_settings' => $settings]);

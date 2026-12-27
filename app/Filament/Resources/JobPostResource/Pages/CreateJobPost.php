@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Filament\Resources\JobPostResource\Pages;
+
+use App\Filament\Resources\JobPostResource;
+use Filament\Resources\Pages\CreateRecord;
+
+class CreateJobPost extends CreateRecord
+{
+    protected static string $resource = JobPostResource::class;
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        return JobPostResource::withLiveDates($data);
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('edit', ['record' => $this->getRecord()]);
+    }
+}

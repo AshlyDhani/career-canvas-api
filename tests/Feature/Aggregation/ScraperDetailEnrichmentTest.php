@@ -6,8 +6,8 @@ use App\Domains\Jobs\Models\Job;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Proves the scrapers OPEN each posting and ingest the real job data — the full
- * description, salary, employment type and real deadline — instead of the feed
+ * Proves the scrapers OPEN each posting and ingest the real job data - the full
+ * description, salary, employment type and real deadline - instead of the feed
  * snippet, and that the HTML adapter paginates listing pages. All fixtures, no
  * network (Http::preventStrayRequests would throw on any un-faked call).
  */
@@ -92,4 +92,27 @@ it('keeps the base listing when a posting page is unreachable', function () {
 
     $job = Job::where('title', 'Accountant at Acme Widgets')->firstOrFail();
     expect($job->description)->toContain('Short RSS snippet');
+});
+
+it('drops postings without JobPosting JSON-LD when the source requires it', function () {
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://agency.test/jobs' => Http::response(detailFixture('listing-page-1.html'), 200),
+        'https://agency.test/jobs/page/2/' => Http::response(detailFixture('listing-page-2.html'), 200),
+        'https://agency.test/jobs/accountant/' => Http::response(detailFixture('job-jsonld.html'), 200),
+        // No JSON-LD: on boards like Recruitment263 this means the vacancy closed.
+        'https://agency.test/jobs/driver/' => Http::response(detailFixture('job-heuristic.html'), 200),
+    ]);
+
+    $source = Source::factory()->create([
+        'adapter' => 'html',
+        'feed_url' => 'https://agency.test/jobs',
+        'config' => ['max_pages' => 5, 'require_json_ld' => true],
+    ]);
+
+    app(SourceIngestor::class)->run($source);
+
+    expect(Job::count())->toBe(1)
+        ->and(Job::where('title', 'Accountant')->exists())->toBeTrue()
+        ->and(Job::where('title', 'Delivery Driver')->exists())->toBeFalse();
 });

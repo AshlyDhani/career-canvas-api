@@ -6,7 +6,7 @@ namespace App\Domains\Candidate\Enums;
  * How a candidate's CV may be exposed to employers (Module 4).
  *
  * - visible:   full CV, including name + contact, shown to consenting viewers.
- * - anonymous: CV content shown but identity masked (no name/contact) — mirrors
+ * - anonymous: CV content shown but identity masked (no name/contact) - mirrors
  *              the `talent-data.ts` ref-handle model on the frontend.
  * - hidden:    owner-only; never returned in any public/anonymous response.
  *

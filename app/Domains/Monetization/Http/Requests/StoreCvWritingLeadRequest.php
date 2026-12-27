@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * A public lead capture for the paid CV-writing service. Stored as an analytics
- * `cv_writing_lead` event (a conversion signal) — no PII table of its own.
+ * `cv_writing_lead` event (a conversion signal) - no PII table of its own.
  */
 class StoreCvWritingLeadRequest extends FormRequest
 {

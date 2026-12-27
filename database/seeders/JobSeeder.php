@@ -6,18 +6,18 @@ use App\Domains\Jobs\Enums\EmploymentType;
 use App\Domains\Jobs\Enums\HubSlug;
 use App\Domains\Jobs\Enums\JobStatus;
 use App\Domains\Jobs\Enums\WorkMode;
-use App\Domains\Jobs\Models\Category;
 use App\Domains\Jobs\Models\Company;
 use App\Domains\Jobs\Models\Hub;
 use App\Domains\Jobs\Models\Job;
 use App\Domains\Jobs\Models\Location;
+use App\Domains\Jobs\Services\CategoryAssigner;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
  * Stream A demo data. NOT wired into the shared DatabaseSeeder (that file is
- * owned by Session 0 / Foundation — see docs/BACKEND_PLAN.md §3). Run directly:
+ * owned by Session 0 / Foundation - see docs/BACKEND_PLAN.md §3). Run directly:
  *
  *   php artisan db:seed --class="Database\Seeders\JobSeeder"
  *
@@ -66,19 +66,8 @@ class JobSeeder extends Seeder
 
     private function seedCategories(): void
     {
-        $names = [
-            'Technology', 'Finance', 'Healthcare', 'Sales & Marketing', 'Engineering',
-            'Education', 'Operations', 'Legal', 'Mining', 'Agriculture',
-            'Transport & Logistics', 'Retail & Hospitality', 'NGO & Development',
-            'Skilled Trades', 'Tourism & Travel',
-        ];
-
-        foreach ($names as $i => $name) {
-            Category::updateOrCreate(
-                ['slug' => Str::slug($name)],
-                ['name' => $name, 'position' => $i],
-            );
-        }
+        // Categories are a fixed list (CategoryTaxonomy), not seed data.
+        app(CategoryAssigner::class)->syncTaxonomy();
     }
 
     private function seedLocations(): void
@@ -113,9 +102,8 @@ class JobSeeder extends Seeder
         $slug = Str::slug($data['title'].'-'.$data['company']);
 
         $company = $this->companyFor($data);
-        $category = isset($data['category'])
-            ? Category::firstOrCreate(['slug' => Str::slug($data['category'])], ['name' => $data['category']])
-            : null;
+        // Demo rows are filed under the fixed categories like any real listing.
+        $category = app(CategoryAssigner::class)->forEmployerPost($data['title'], $data['category'] ?? null, $data['description'] ?? null, $hub->slug);
         $location = $this->locationFor($data);
 
         $publishedAt = $this->postedToDate($data['posted'] ?? '1w ago');
@@ -125,7 +113,7 @@ class JobSeeder extends Seeder
             [
                 'hub_id' => $hub->id,
                 'company_id' => $company?->id,
-                'category_id' => $category?->id,
+                'category_id' => $category->id,
                 'location_id' => $location?->id,
                 'title' => $data['title'],
                 'description' => $data['description'] ?? $this->syntheticDescription($data),

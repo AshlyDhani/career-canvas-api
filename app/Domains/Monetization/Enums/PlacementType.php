@@ -2,7 +2,7 @@
 
 namespace App\Domains\Monetization\Enums;
 
-/** Stream D — kind of paid promotion over a job (Module 10). */
+/** Stream D - kind of paid promotion over a job (Module 10). */
 enum PlacementType: string
 {
     case Featured = 'featured';   // badged + boosted within its hub/category

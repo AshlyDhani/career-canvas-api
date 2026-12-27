@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Stream D — Monetization pricing & durations
+| Stream D - Monetization pricing & durations
 |--------------------------------------------------------------------------
 |
 | A NEW config file owned by Stream D (does not touch shared config). Prices are
@@ -32,6 +32,16 @@ return [
         'cv_writing' => 2000,           // $20.00
         'white_label' => 5000,          // $50.00
     ],
+
+    // Paid CV-writing packages (minor units of USD; Paynow settles in USD).
+    'cv_packages' => [
+        'starter' => 1000,       // $10
+        'professional' => 1900,  // $19
+        'executive' => 2900,     // $29
+    ],
+
+    // Where "a CV order was paid" alerts go (blank = no admin email).
+    'cv_order_notify_email' => env('CV_ORDER_NOTIFY_EMAIL'),
 
     // Credit costs (whole credits) when an employer pays with the credit ledger
     // instead of a fresh payment.

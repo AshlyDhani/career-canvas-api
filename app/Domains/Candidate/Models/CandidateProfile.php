@@ -46,7 +46,7 @@ class CandidateProfile extends Model
     ];
 
     /**
-     * Private contact columns — never serialized by default. The masking guarantee
+     * Private contact columns - never serialized by default. The masking guarantee
      * of the consent model depends on this list staying in sync with the migration.
      *
      * @var list<string>

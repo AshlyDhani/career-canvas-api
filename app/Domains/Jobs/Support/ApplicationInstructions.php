@@ -6,7 +6,7 @@ namespace App\Domains\Jobs\Support;
  * Pulls the "How to Apply" section out of a listing description.
  *
  * Aggregated Zimbabwean listings almost always end with a block naming the
- * address to email, the closing date and any subject-line rule — information
+ * address to email, the closing date and any subject-line rule - information
  * the candidate needs but that is buried at the bottom of the description and
  * lost entirely when "Apply Now" just links back to the source site. Extraction
  * runs once at ingest (and via `jobs:backfill-apply-instructions`) so the render
@@ -38,7 +38,7 @@ final class ApplicationInstructions
 
     /**
      * A remainder that is only "Click to Apply" (or similar) carries no
-     * information — the listing is really just an external link, so it must
+     * information - the listing is really just an external link, so it must
      * fall through to ApplyMethod::External rather than open an empty dialog.
      */
     private const CLICK_THROUGH = '/^(?:please\s+)?(?:click|tap|follow|visit)\b[^.\r\n]{0,80}$/i';
@@ -66,7 +66,7 @@ final class ApplicationInstructions
             return null;
         }
 
-        // Skip the heading plus any repeats — sources commonly emit
+        // Skip the heading plus any repeats - sources commonly emit
         // "How to Apply / How to Apply" or "How to Apply / Application Process".
         $body = array_slice($lines, $start + 1);
         while ($body !== [] && self::isHeading($body[0])) {
@@ -129,7 +129,7 @@ final class ApplicationInstructions
     }
 
     /**
-     * Whether the block actually tells the candidate something — an address to
+     * Whether the block actually tells the candidate something - an address to
      * write to, a link, a number to call, or enough prose to be worth reading.
      */
     private static function isActionable(string $text): bool

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A job listing — the central Stream A model (docs/BACKEND_PLAN.md §5).
+ * A job listing - the central Stream A model (docs/BACKEND_PLAN.md §5).
  *
  * Bound to the `job_listings` table, NOT `jobs`: the framework's queue driver
  * already owns `jobs` (Foundation), and streams never collide on tables. The
@@ -49,7 +49,7 @@ class Job extends Model
     }
 
     protected $fillable = [
-        'slug', 'hub_id', 'company_id', 'job_post_id', 'category_id', 'location_id',
+        'slug', 'hub_id', 'company_id', 'job_post_id', 'category_id', 'category_locked', 'source_category', 'location_id',
         'title', 'description', 'location_label', 'is_remote',
         'employment_type', 'experience_level', 'work_mode',
         'salary_display', 'salary_min', 'salary_max', 'salary_currency',
@@ -66,6 +66,7 @@ class Job extends Model
     {
         return [
             'is_remote' => 'boolean',
+            'category_locked' => 'boolean',
             'is_featured' => 'boolean',
             'salary_is_competitive' => 'boolean',
             'salary_min' => 'integer',
@@ -121,10 +122,64 @@ class Job extends Model
     }
 
     /**
-     * Only publicly visible listings: published status, not future-dated and
-     * not past their deadline. The deadline check is defence in depth: the
-     * hourly `aggregation:expire` sweep flips status, but if the scheduler is
-     * not running nothing stale should surface on the site.
+     * Days a closed listing stays on the site (marked closed, listed after the
+     * open ones) once its deadline has passed. Closed pages keep pulling search
+     * traffic; `jobs:purge-expired` deletes them when the window is over.
+     */
+    public const CLOSED_RETENTION_DAYS = 90;
+
+    /**
+     * Listings a visitor may open or browse: everything live, plus listings
+     * that closed within the retention window. Counts and "open roles" figures
+     * keep using published().
+     *
+     * @param  Builder<Job>  $query
+     */
+    public function scopeViewable(Builder $query): void
+    {
+        $query->whereIn('status', [JobStatus::Published->value, JobStatus::Expired->value])
+            ->where(function (Builder $q) {
+                $q->whereNull('published_at')->orWhere('published_at', '<=', now());
+            })
+            ->where(function (Builder $q) {
+                $q->whereNull('deadline_at')
+                    ->orWhere('deadline_at', '>=', now()->subDays(self::CLOSED_RETENTION_DAYS));
+            });
+    }
+
+    /**
+     * Listings whose retention window is over: closed (expired, withdrawn or
+     * simply past the deadline) for more than CLOSED_RETENTION_DAYS. A closed
+     * listing with no deadline is dated from its last change.
+     *
+     * @param  Builder<Job>  $query
+     */
+    public function scopePurgeable(Builder $query): void
+    {
+        $cutoff = now()->subDays(self::CLOSED_RETENTION_DAYS);
+
+        $query->where(function (Builder $q) use ($cutoff) {
+            $q->where('deadline_at', '<', $cutoff)
+                ->orWhere(function (Builder $w) use ($cutoff) {
+                    $w->whereNull('deadline_at')
+                        ->whereIn('status', [JobStatus::Expired->value, JobStatus::Closed->value])
+                        ->where('updated_at', '<', $cutoff);
+                });
+        });
+    }
+
+    /** True once the listing has expired or its deadline has passed. */
+    public function isClosed(): bool
+    {
+        return $this->status === JobStatus::Expired
+            || ($this->deadline_at !== null && $this->deadline_at->isPast());
+    }
+
+    /**
+     * Only open listings: published status, not future-dated and not past
+     * their deadline. The deadline check is defence in depth: the hourly
+     * `aggregation:expire` sweep flips status, but if the scheduler is not
+     * running nothing stale should be counted as open.
      *
      * @param  Builder<Job>  $query
      */
@@ -146,8 +201,8 @@ class Job extends Model
     public function buildSearchDocument(): string
     {
         // load() (not loadMissing) so a relation cached earlier in the same
-        // instance's lifecycle — e.g. tags loaded as empty before they were
-        // attached — is refreshed rather than reused stale.
+        // instance's lifecycle - e.g. tags loaded as empty before they were
+        // attached - is refreshed rather than reused stale.
         $this->load(['company', 'category', 'tags']);
 
         $parts = [
@@ -161,7 +216,7 @@ class Job extends Model
             strip_tags((string) $this->description),
         ];
 
-        return trim(implode(' ', array_filter(array_map('trim', $parts))));
+        return trim(implode(' ', array_filter(array_map(fn ($part) => trim((string) $part), $parts))));
     }
 
     /**

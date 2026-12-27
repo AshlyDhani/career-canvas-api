@@ -1,4 +1,4 @@
-# Employer API — Stream C
+# Employer API - Stream C
 
 Endpoints for **Modules 6–9** (company profiles, direct job posts, applications,
 consent-gated contact unlock) plus the **§5.1 Embed Widget API**. All responses
@@ -8,7 +8,7 @@ ISO-8601 UTC dates. Auth is Sanctum Bearer unless noted.
 > **Ownership (BACKEND_PLAN §5):** this stream owns `employer_profiles`,
 > `job_posts`, `applications`, `application_notes`, `screening_questions`,
 > `contact_unlock_requests`. All routes live in `routes/employer.php`. FKs point
-> only at `users` — never at another stream's tables.
+> only at `users` - never at another stream's tables.
 
 ## Roles
 
@@ -25,8 +25,32 @@ check. A wrong role returns `403 FORBIDDEN`; no token returns `401 UNAUTHENTICAT
 | `POST` | `/api/employer/profile` | Create the single profile. `verification_status` starts `pending`. |
 | `PATCH` | `/api/employer/profile` | Update editable fields. |
 
-Verification (`verified` badge) is **admin-granted** (Stream D) — never
+Verification (`verified` badge) is **admin-granted** (Stream D) - never
 self-serviced. The opaque `embed_token` is **never** serialized here.
+
+The profile also returns `company` (`{slug, name}`: the public company page the
+employer's jobs are filed under, `null` until one exists) and `company_claim`
+(`{status, company, email, email_confirmed, awaits_email}` or `null`): a request
+to be linked to a company that was already listed. `awaits_email` is true while
+the confirmation link sent to the work email has not been opened. How a claim
+is proven and decided is in `WEBSITE.md` ("Company ownership").
+
+`POST /api/employer/profile` takes two extra fields for that request:
+`claim_company_id` (a listed company's id, or `null` for "mine is not listed")
+and `claim_email` (the work email; the account email when left out). Without
+`claim_company_id` in the body, a claim opens by itself when `company_name` is
+exactly a listed company's name.
+
+Linking a listed company (the picker on `/employer/dashboard`; `/recruit` has
+the same flow in its own form):
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/employer/companies?q=` | Listed companies whose name contains `q` (2+ characters), busiest first, as `{id, name, label}`. With `exact=1`: only the company carrying exactly that name. |
+| `GET` | `/api/employer/company-claim/outlook?company_id=&email=` | What a claim with that work email will take: `{outlook: instant\|review\|personal, text}`. |
+| `POST` | `/api/employer/company-claim` | `{company_id, email?}`. Ask to be linked (needs a profile). Returns the profile. |
+| `POST` | `/api/employer/company-claim/resend` | Email the confirmation link again. 3 per 10 minutes per employer profile (shared with `/recruit`), then `429`. |
+| `DELETE` | `/api/employer/company-claim` | Withdraw the request ("This is not my company"). |
 
 ## 2. Job posts (employer)
 
@@ -83,7 +107,7 @@ Pipeline: `new → reviewed → shortlisted → rejected → hired`.
 | `GET` | `/api/candidate/contact-unlocks` | Unlock requests awaiting this candidate. |
 | `POST` | `/api/candidate/contact-unlocks/{contactUnlockRequest}/respond` | `{ "decision": "accept" \| "decline" }`. |
 
-## 5. Contact unlock — the consent gate
+## 5. Contact unlock - the consent gate
 
 **Employers never auto-receive candidate contact info (server-enforced).**
 
@@ -109,10 +133,10 @@ live jobs. Every free embed shows a "Powered by" backlink → SEO fuel.
 |---|---|---|
 | `GET` | `/api/employer/embed` | Current token, resolved settings, and the public `embed_url`. |
 | `POST` | `/api/employer/embed/token` | Generate **or rotate** the token (rotating instantly revokes the old one). |
-| `DELETE` | `/api/employer/embed/token` | Revoke — the embed goes dark. |
+| `DELETE` | `/api/employer/embed/token` | Revoke - the embed goes dark. |
 | `PATCH` | `/api/employer/embed/settings` | `theme` (`auto\|light\|dark`), `max_jobs` (1–50), `hub`, `category`. |
 
-`branding` is **not** editable here — Stream D (monetization) flips it off for
+`branding` is **not** editable here - Stream D (monetization) flips it off for
 paid white-label tiers.
 
 ### Public endpoint (unauthenticated)
@@ -163,7 +187,7 @@ Response shape:
 
 ### Frontend loader (Session F owns this)
 
-A plain `<script>` loader is enough — no iframe sizing issues:
+A plain `<script>` loader is enough - no iframe sizing issues:
 
 ```html
 <script src="https://zimbabwejobs.co.zw/embed.js"

@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * CONSENT CONTRACT (server-enforced): the candidate's contact details are
  * present ONLY when status = accepted. For pending/declined requests `contact`
- * is null — the employer sees the candidate exists and their decision, nothing
+ * is null - the employer sees the candidate exists and their decision, nothing
  * more.
  *
  * @mixin ContactUnlockRequest

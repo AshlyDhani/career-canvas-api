@@ -35,7 +35,7 @@ class DocumentController extends Controller
     }
 
     /**
-     * POST /api/candidate/documents — upload to the private disk.
+     * POST /api/candidate/documents - upload to the private disk.
      */
     public function store(StoreDocumentRequest $request): JsonResponse
     {
@@ -59,7 +59,7 @@ class DocumentController extends Controller
     }
 
     /**
-     * GET /api/candidate/documents/{document}/download — owner-only stream.
+     * GET /api/candidate/documents/{document}/download - owner-only stream.
      */
     public function download(Request $request, Document $document): StreamedResponse
     {

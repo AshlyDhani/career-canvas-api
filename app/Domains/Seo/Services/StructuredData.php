@@ -37,12 +37,18 @@ final class StructuredData
     ];
 
     /**
-     * Whether a listing may carry JobPosting markup. Google requires a real
-     * hiringOrganization (a board is not an employer), and some sources forbid
+     * Whether a listing may carry JobPosting markup. The job must still be open,
+     * Google requires a real hiringOrganization (a board is not an employer), and some sources forbid
      * resubmitting their listings to third-party job search.
      */
     public function canEmitJobPosting(SeoJob $job): bool
     {
+        // Google's policy: a closed job must not be marked up as a JobPosting,
+        // even though its page stays on the site.
+        if ($job->isExpired()) {
+            return false;
+        }
+
         $name = trim($job->company->name);
 
         if ($name === '' || strcasecmp($name, 'Unknown') === 0) {
@@ -268,14 +274,11 @@ final class StructuredData
         if (str_contains($l, 'zimbabwe') || str_contains($l, 'zw') || $label === 'Zimbabwe') {
             return ['@type' => 'Country', 'name' => 'Zimbabwe'];
         }
-        if (str_contains($l, 'africa')) {
-            return ['@type' => 'AdministrativeArea', 'name' => 'Africa'];
-        }
-        if (str_contains($l, 'anywhere') || str_contains($l, 'worldwide') || str_contains($l, 'global') || str_contains($l, 'all countries')) {
-            return ['@type' => 'AdministrativeArea', 'name' => 'Worldwide'];
-        }
 
-        return ['@type' => 'AdministrativeArea', 'name' => $label];
+        // Google only accepts a Country (or State) here, and rejects regions like
+        // "Worldwide" or "Africa" as an invalid object type. Every listing we keep
+        // is open to Zimbabwe-based applicants, so non-country labels map to it.
+        return ['@type' => 'Country', 'name' => 'Zimbabwe'];
     }
 
     /**

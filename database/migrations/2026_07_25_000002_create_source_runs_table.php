@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A2 — Aggregation. One row per scrape execution of a source, for
+ * Stream A2 - Aggregation. One row per scrape execution of a source, for
  * observability and last-checked tracking. A2 OWNS this table.
  */
 return new class extends Migration

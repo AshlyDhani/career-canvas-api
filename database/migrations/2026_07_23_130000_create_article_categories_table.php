@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Stream E owns this table (docs/BACKEND_PLAN.md §5). Topical groupings for
- * blog content — "CV & Careers", "Cruise Ship Jobs", "Remote Work", etc.
+ * blog content - "CV & Careers", "Cruise Ship Jobs", "Remote Work", etc.
  */
 return new class extends Migration
 {

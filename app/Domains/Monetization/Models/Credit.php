@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — one entry in the employer credit ledger (Module 10). Append-only;
+ * Stream D - one entry in the employer credit ledger (Module 10). Append-only;
  * write through App\Domains\Monetization\Services\CreditLedger so `balance_after`
- * stays consistent. Never edit or delete a row — corrections are new entries.
+ * stays consistent. Never edit or delete a row - corrections are new entries.
  */
 class Credit extends Model
 {

@@ -5,12 +5,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream C — Employer. The consent gate for candidate contact details.
+ * Stream C - Employer. The consent gate for candidate contact details.
  *
  * CONSENT CONTRACT (BACKEND_PLAN §5, Stream C): employers NEVER auto-receive
  * candidate contact info. An employer opens a request (status=pending); the
  * candidate accepts or declines; contact is revealed to the employer ONLY while
- * status=accepted. This is enforced server-side — the resource layer masks
+ * status=accepted. This is enforced server-side - the resource layer masks
  * contact until acceptance.
  */
 return new class extends Migration

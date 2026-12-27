@@ -16,6 +16,11 @@
     };
 @endphp
 
+{{-- Free-plan line. A fixed element is repeated by dompdf at the foot of every page. --}}
+@if (! empty($watermark))
+    <div style="position: fixed; left: 0; right: 0; bottom: -26px; text-align: center; font-size: 7.5pt; font-style: normal; letter-spacing: 0.3px; color: #9aa3ad;">{{ $watermark }}</div>
+@endif
+
 <header class="cv-header">
     <h1 class="cv-name">{{ $identity['name'] }}</h1>
     @if(!empty($identity['headline']))

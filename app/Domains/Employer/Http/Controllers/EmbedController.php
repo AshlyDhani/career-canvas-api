@@ -5,6 +5,9 @@ namespace App\Domains\Employer\Http\Controllers;
 use App\Domains\Employer\Http\Resources\PublicJobPostResource;
 use App\Domains\Employer\Models\EmployerProfile;
 use App\Domains\Employer\Models\JobPost;
+use App\Domains\Jobs\Models\Job;
+use App\Domains\Jobs\Support\CategoryTaxonomy;
+use App\Domains\Seo\Support\SiteUrl;
 use App\Domains\Shared\Http\Controllers\Controller;
 use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -13,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * §5.1 PUBLIC embed endpoint — unauthenticated, wildcard-CORS (via the EmbedCors
+ * §5.1 PUBLIC embed endpoint - unauthenticated, wildcard-CORS (via the EmbedCors
  * middleware), rate-limited (route middleware), and edge-cacheable (Cache-Control
  * + ETag). Serves ONLY the owning employer's live/approved posts, PII-free.
  *
@@ -40,13 +43,20 @@ class EmbedController extends Controller
             ->where('employer_profile_id', $employer->id)
             ->live()
             ->when($settings['hub'], fn ($q, $hub) => $q->where('hub', $hub))
-            ->when($settings['category'], fn ($q, $cat) => $q->where('category', $cat))
+            ->when($settings['category'], fn ($q, $cat) => $q->where('category', CategoryTaxonomy::nameFor($cat) ?? $cat))
             ->orderByDesc('is_featured')
             ->orderByDesc('published_at')
             ->limit((int) $settings['max_jobs'])
             ->get();
 
         $data = PublicJobPostResource::collection($jobs)->resolve($request);
+
+        // The public page of a post lives under the slug of its listing, which
+        // differs from the post's own slug when that one was already taken.
+        $slugs = Job::query()->whereIn('job_post_id', $jobs->pluck('id'))->pluck('slug', 'job_post_id');
+        $data = array_map(fn (array $post) => $post + [
+            'page_url' => SiteUrl::job((string) ($slugs[$post['id']] ?? $post['slug'])),
+        ], $data);
 
         $meta = [
             'company' => [
@@ -64,7 +74,7 @@ class EmbedController extends Controller
         if ($settings['branding']) {
             $meta['powered_by'] = [
                 'label' => 'Powered by Zimbabwe Jobs',
-                'url' => config('app.frontend_url', 'https://zimbabwejobs.co.zw'),
+                'url' => SiteUrl::home(),
             ];
         }
 

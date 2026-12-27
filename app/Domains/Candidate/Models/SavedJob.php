@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A job a candidate bookmarked, scoped by hub (Module 5). The job is a
  * polymorphic `(job_source, job_id)` reference to `job_listings` (Stream A) or
- * `job_posts` (Stream C) with no FK — see [[JobSource]] and docs/BACKEND_PLAN.md §3.
+ * `job_posts` (Stream C) with no FK - see [[JobSource]] and docs/BACKEND_PLAN.md §3.
  */
 class SavedJob extends Model
 {

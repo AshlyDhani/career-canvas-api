@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — a paid featured/sponsored promotion over a job (Module 10). The job
+ * Stream D - a paid featured/sponsored promotion over a job (Module 10). The job
  * is referenced by value via (placeable_type, placeable_id); this table never
  * FKs into Stream A `job_listings` or Stream C `job_posts` (§3).
  */
@@ -64,7 +64,7 @@ class FeaturedPlacement extends Model
     }
 
     /**
-     * Live placements only — the ones the public/boosted listings should honour.
+     * Live placements only - the ones the public/boosted listings should honour.
      *
      * @param  Builder<FeaturedPlacement>  $query
      */

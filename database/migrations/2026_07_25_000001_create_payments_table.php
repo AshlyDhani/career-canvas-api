@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Monetization (Module 10). The manual payment-confirmation ledger.
+ * Stream D - Monetization (Module 10). The manual payment-confirmation ledger.
  *
  * Zimbabwe has no card-rail we can rely on, so every paid feature runs through a
  * human-confirmed workflow: the payer submits a reference (bank transfer / mobile
@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Schema;
  * white-label branding, …). See App\Domains\Monetization\Services\PaymentFulfillment.
  *
  * FKs point only at `users` (owned by Session 0). The optional `payable_*` pair
- * references another stream's row (a job_post, cv_template, …) BY VALUE — no
- * constraint — because Stream D never alters another stream's tables
+ * references another stream's row (a job_post, cv_template, …) BY VALUE - no
+ * constraint - because Stream D never alters another stream's tables
  * (docs/BACKEND_PLAN.md §3).
  */
 return new class extends Migration

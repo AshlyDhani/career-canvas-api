@@ -9,12 +9,12 @@ use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Job categories — the taxonomy behind the frontend filters and tiles (Stream A).
+ * Job categories - the taxonomy behind the frontend filters and tiles (Stream A).
  */
 class CategoryController extends Controller
 {
     /**
-     * GET /api/categories — all categories with published job counts, for the
+     * GET /api/categories - all categories with published job counts, for the
      * filter dropdowns and category tiles.
      */
     public function index(): JsonResponse

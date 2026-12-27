@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Admin (Module 12). Audit log of privileged actions.
+ * Stream D - Admin (Module 12). Audit log of privileged actions.
  *
  * Every admin mutation (confirm/reject a payment, approve/reject an employer or
  * job, resolve a report, toggle an ad, grant credits, …) appends one immutable

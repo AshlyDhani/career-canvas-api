@@ -5,11 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream C — Employer. Applications inbox for direct job posts.
+ * Stream C - Employer. Applications inbox for direct job posts.
  * Status pipeline: new → reviewed → shortlisted → rejected/hired.
  *
  * `candidate_user_id` FKs to `users` (the applicant), never to Stream B's
- * candidate tables — Stream C stays self-contained (BACKEND_PLAN §3).
+ * candidate tables - Stream C stays self-contained (BACKEND_PLAN §3).
  */
 return new class extends Migration
 {

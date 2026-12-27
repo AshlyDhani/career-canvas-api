@@ -3,7 +3,7 @@
 namespace App\Domains\Jobs\Enums;
 
 /**
- * How a candidate applies to a listing — the routing behind the "Apply Now"
+ * How a candidate applies to a listing - the routing behind the "Apply Now"
  * button (docs/API.md §2, exposed as `apply.method` on the job resource).
  *
  * Resolution is ordered: a direct employer post always wins (the platform owns
@@ -21,7 +21,7 @@ enum ApplyMethod: string
     /** Send the candidate to `apply_url` on the source/employer site. */
     case External = 'external';
 
-    /** No route available — the listing carries neither instructions nor a link. */
+    /** No route available - the listing carries neither instructions nor a link. */
     case None = 'none';
 
     /** @return array<int, string> */

@@ -96,6 +96,16 @@ final class JobPostingSchema
             'deadlineAt' => self::str($p['validThrough'] ?? null),
         ], fn ($v) => $v !== null && $v !== '');
 
+        // A closing date before the posting date is a source typo (e.g. last year),
+        // not a real deadline: ignore it rather than hiding a live vacancy.
+        if (isset($detail['deadlineAt'], $detail['publishedAt'])) {
+            $closes = strtotime($detail['deadlineAt']);
+            $posted = strtotime($detail['publishedAt']);
+            if ($closes !== false && $posted !== false && $closes < $posted) {
+                unset($detail['deadlineAt']);
+            }
+        }
+
         return $detail;
     }
 
@@ -122,7 +132,13 @@ final class JobPostingSchema
             return null;
         }
 
-        // JobPosting.description is HTML per the spec — strip to plain text and
+        // Some job plugins entity-encode the HTML ("&lt;strong&gt;Role&lt;/strong&gt;").
+        // Decode it first, or the tags survive the strip below as visible text.
+        if (preg_match('#&lt;/?[a-z][a-z0-9]*\b[^&]*&gt;#i', $text) === 1) {
+            $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+
+        // JobPosting.description is HTML per the spec - strip to plain text and
         // decode entities, mirroring how the RSS path treats descriptions.
         $text = preg_replace('#<(/p|/li|/h[1-6]|br\s*/?)\s*>#i', "$0\n", $text) ?? $text;
         $text = trim(strip_tags($text));
@@ -152,7 +168,11 @@ final class JobPostingSchema
         $region = self::str($address['addressRegion'] ?? null);
         $country = self::str($address['addressCountry'] ?? null);
 
-        $parts = array_filter([$city, $region ?: $country]);
+        $second = $region ?: $country;
+        if ($city !== null && $second !== null && strcasecmp($city, $second) === 0) {
+            $second = null;
+        }
+        $parts = array_filter([$city, $second]);
 
         return $parts !== [] ? implode(', ', $parts) : null;
     }
@@ -189,7 +209,7 @@ final class JobPostingSchema
         if (! is_array($value)) {
             $value = self::str($value);
 
-            // A bare currency code with no figure (e.g. "USD") is not a salary —
+            // A bare currency code with no figure (e.g. "USD") is not a salary -
             // some feeds emit baseSalary as just the currency. Require a number.
             return $value !== null && preg_match('/\d/', $value) ? $value : null;
         }

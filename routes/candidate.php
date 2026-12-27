@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Stream B — Candidate (profiles, CVs, documents, saved jobs, tracker, alerts)
+| Stream B - Candidate (profiles, CVs, documents, saved jobs, tracker, alerts)
 |--------------------------------------------------------------------------
 | Owned by the Candidate session. Registered under `api` middleware + `/api`
-| prefix by App\Providers\RouteServiceProvider — e.g. Route::get('candidate/profile')
+| prefix by App\Providers\RouteServiceProvider - e.g. Route::get('candidate/profile')
 | answers at GET /api/candidate/profile. See docs/BACKEND_PLAN.md §5 (Stream B)
 | and docs/CANDIDATE_API.md.
 |
@@ -53,7 +53,7 @@ Route::middleware('auth:sanctum')->prefix('candidate')->group(function () {
         Route::put('cvs/{cv}/sections/{section}', [CvSectionController::class, 'update']);
         Route::delete('cvs/{cv}/sections/{section}', [CvSectionController::class, 'destroy']);
 
-        // Documents — private disk (Module 3)
+        // Documents - private disk (Module 3)
         Route::get('documents', [DocumentController::class, 'index']);
         Route::post('documents', [DocumentController::class, 'store']);
         Route::get('documents/{document}/download', [DocumentController::class, 'download']);

@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — featured/sponsored placements (Module 10). Employers feature their
+ * Stream D - featured/sponsored placements (Module 10). Employers feature their
  * OWN posts instantly by spending credits (this controller); the paid-by-payment
  * path runs through PaymentController → PaymentFulfillment instead. A public read
  * lists currently-live placements so listings can boost them.
@@ -26,7 +26,7 @@ class FeaturedPlacementController extends Controller
 {
     public function __construct(private readonly CreditLedger $ledger) {}
 
-    /** GET /api/featured-placements — currently-live placements (public), optional ?hub=. */
+    /** GET /api/featured-placements - currently-live placements (public), optional ?hub=. */
     public function index(Request $request): JsonResponse
     {
         $query = FeaturedPlacement::live()->orderByDesc('priority')->latest();
@@ -41,7 +41,7 @@ class FeaturedPlacementController extends Controller
     }
 
     /**
-     * POST /api/employer/featured-placements — feature one of the employer's own
+     * POST /api/employer/featured-placements - feature one of the employer's own
      * posts by spending credits. Debit + placement are one transaction.
      */
     public function store(StoreFeaturedPlacementRequest $request): JsonResponse
@@ -71,7 +71,7 @@ class FeaturedPlacementController extends Controller
             ? (int) config('monetization.durations.sponsored_days')
             : (int) config('monetization.durations.featured_days');
 
-        // Spend first — throws INSUFFICIENT_CREDITS (422) before anything is created.
+        // Spend first - throws INSUFFICIENT_CREDITS (422) before anything is created.
         $this->ledger->spend($user, $cost, CreditReason::Featured, "Feature {$data['placeable_type']} #{$data['placeable_id']}", $data['placeable_type'], (int) $data['placeable_id']);
 
         $placement = FeaturedPlacement::create([

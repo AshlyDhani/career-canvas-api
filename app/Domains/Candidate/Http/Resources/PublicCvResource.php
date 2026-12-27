@@ -11,12 +11,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * PUBLIC representation of a CV (the shape a non-owner sees at the preview
  * endpoint). Enforces the two consent rules together:
  *
- *  1. Contact details are NEVER included here — for any visibility. Contact
+ *  1. Contact details are NEVER included here - for any visibility. Contact
  *     release is Stream C's unlock flow, not this response (docs/BACKEND_PLAN.md §5).
  *  2. The candidate's real NAME is included only when visibility === visible;
  *     an `anonymous` CV shows a ref handle and no name.
  *
- * `hidden` CVs never reach this resource — the controller 404s them for non-owners.
+ * `hidden` CVs never reach this resource - the controller 404s them for non-owners.
  *
  * @mixin Cv
  */
@@ -46,7 +46,7 @@ class PublicCvResource extends JsonResource
                 'name' => $this->whenLoaded('template', fn () => $this->template->name),
             ],
             'sections' => CvSectionResource::collection($this->whenLoaded('sections')),
-            // No `contact` key — ever. This omission is the consent guarantee.
+            // No `contact` key - ever. This omission is the consent guarantee.
         ];
     }
 }

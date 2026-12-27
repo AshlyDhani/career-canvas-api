@@ -104,7 +104,7 @@ it('revokes the token on logout', function () {
 
     $this->withToken($token)->postJson('/api/auth/logout')->assertOk();
 
-    // The token row is deleted — the real revocation guarantee.
+    // The token row is deleted - the real revocation guarantee.
     expect($user->tokens()->count())->toBe(0);
 
     // The AuthManager singleton memoised the user during the logout request

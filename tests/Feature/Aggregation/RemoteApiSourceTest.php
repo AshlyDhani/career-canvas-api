@@ -102,7 +102,7 @@ it('keeps cruise postings unless they say they are not open to Zimbabweans, and 
 it('shuffles listings with a stable seed so pagination does not repeat', function () {
     Job::factory()->count(12)->create();
 
-    $ids = fn (int $seed, int $page) => collect($this->getJson("/api/jobs?seed={$seed}&per_page=6&page={$page}")->json('data'))->pluck('slug')->all();
+    $ids = fn (int $seed, int $page) => collect($this->getJson("/api/jobs?sort=random&seed={$seed}&per_page=6&page={$page}")->json('data'))->pluck('slug')->all();
 
     $first = [...$ids(7, 1), ...$ids(7, 2)];
 

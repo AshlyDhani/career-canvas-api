@@ -4,9 +4,11 @@ namespace App\Domains\Employer\Models;
 
 use App\Domains\Employer\Enums\JobPostStatus;
 use App\Domains\Employer\Observers\JobPostObserver;
+use App\Domains\Jobs\Support\CategoryTaxonomy;
 use Database\Factories\Employer\JobPostFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Stream C — a direct employer job post (distinct from Stream A's aggregated
+ * Stream C - a direct employer job post (distinct from Stream A's aggregated
  * `jobs`). Only Live posts are shown publicly (embed + public listings).
  */
 #[ObservedBy(JobPostObserver::class)]
@@ -38,6 +40,8 @@ class JobPost extends Model
         'salary_currency',
         'salary_period',
         'apply_url',
+        'country',
+        'flyer_url',
         'status',
         'is_featured',
         'approved_at',
@@ -57,6 +61,19 @@ class JobPost extends Model
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Stored as the fixed category's name whenever the value is recognisable
+     * (a slug, a name, or a label an older form offered).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function category(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => CategoryTaxonomy::nameFor($value) ?? $value,
+        );
     }
 
     public function employerProfile(): BelongsTo
@@ -88,7 +105,7 @@ class JobPost extends Model
     }
 
     /**
-     * Live, non-expired posts — the only ones served to the public.
+     * Live, non-expired posts - the only ones served to the public.
      *
      * @param  Builder<JobPost>  $query
      */

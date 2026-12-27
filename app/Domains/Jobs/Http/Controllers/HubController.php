@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 class HubController extends Controller
 {
     /**
-     * GET /api/hubs — all hubs with their published job counts.
+     * GET /api/hubs - all hubs with their published job counts.
      */
     public function index(): JsonResponse
     {
@@ -30,7 +30,7 @@ class HubController extends Controller
     }
 
     /**
-     * GET /api/hubs/{hub} — a single hub.
+     * GET /api/hubs/{hub} - a single hub.
      */
     public function show(Hub $hub): JsonResponse
     {
@@ -40,7 +40,7 @@ class HubController extends Controller
     }
 
     /**
-     * GET /api/hubs/{hub}/jobs — the hub's listings (same filters/search/sort as
+     * GET /api/hubs/{hub}/jobs - the hub's listings (same filters/search/sort as
      * the global endpoint), scoped to this hub.
      */
     public function jobs(JobIndexRequest $request, Hub $hub, ListJobs $listJobs): JsonResponse

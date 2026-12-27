@@ -4,7 +4,7 @@ use App\Domains\Seo\Models\Article;
 use App\Domains\Seo\Models\ArticleCategory;
 
 /**
- * Stream E — blog endpoints (owned tables). Only published, non-future articles
+ * Stream E - blog endpoints (owned tables). Only published, non-future articles
  * are exposed; detail responses carry meta + Article JSON-LD.
  */
 it('lists only published articles, newest first', function () {

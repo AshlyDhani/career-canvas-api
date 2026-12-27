@@ -49,6 +49,20 @@ final class ArrayJobDataSource implements JobDataSource
         );
     }
 
+    public function closedForHub(string $hub, int $limit = 50000): array
+    {
+        $now = CarbonImmutable::now();
+
+        $closed = array_values(array_filter(
+            $this->jobs,
+            fn (SeoJob $j): bool => $j->hub === $hub && $j->isExpired($now) && $j->isIndexable($now),
+        ));
+
+        usort($closed, fn (SeoJob $a, SeoJob $b): int => ($b->validThrough?->getTimestamp() ?? 0) <=> ($a->validThrough?->getTimestamp() ?? 0));
+
+        return array_slice($closed, 0, max(0, $limit));
+    }
+
     public function all(int $limit = 50000): array
     {
         return $this->sortedLive($this->jobs, $limit);

@@ -67,7 +67,7 @@ it('keeps the formatting an employer legitimately used', function () {
         'hub' => 'zimbabwe',
     ])->assertCreated();
 
-    // Headings collapse to h3 — the page already owns h1/h2.
+    // Headings collapse to h3 - the page already owns h1/h2.
     expect(JobPost::latest('id')->firstOrFail()->description)
         ->toBe('<h3>About the role</h3><p>Own the <strong>ledger</strong>.</p>'
             .'<ul><li>Reconcile accounts</li><li>Prepare management accounts</li></ul>');
@@ -91,7 +91,7 @@ it('leaves an absent description absent on update', function () {
         'description' => '<p>Original.</p>',
     ]);
 
-    // `sometimes` must keep meaning "not sent" — not "sent as empty".
+    // `sometimes` must keep meaning "not sent" - not "sent as empty".
     $this->patchJson("/api/employer/job-posts/{$post->id}", ['title' => 'Renamed'])
         ->assertOk();
 

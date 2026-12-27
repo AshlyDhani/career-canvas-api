@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Monetization (Module 10). Employer credit ledger.
+ * Stream D - Monetization (Module 10). Employer credit ledger.
  *
  * An append-only ledger: every grant (+delta) or spend (-delta) is one row, and
  * `balance_after` carries the running total so a balance read is O(1) (latest

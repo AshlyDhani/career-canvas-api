@@ -4,6 +4,7 @@ namespace App\Domains\Aggregation\Services;
 
 use App\Domains\Aggregation\Enums\RawListingStatus;
 use App\Domains\Aggregation\Enums\RunStatus;
+use App\Domains\Aggregation\Models\RawListing;
 use App\Domains\Aggregation\Models\Source;
 use App\Domains\Aggregation\Models\SourceRun;
 use App\Domains\Aggregation\Scrapers\ScraperFactory;
@@ -85,6 +86,7 @@ class SourceIngestor
         foreach ($listings as $listing) {
             if (! $listing->isPromotable()) {
                 $this->stage($source, $run, $listing, RawListingStatus::Ignored);
+
                 continue;
             }
 
@@ -97,9 +99,21 @@ class SourceIngestor
             // count the duplicate and move on.
             if (isset($seen[$fingerprint])) {
                 $duplicated++;
+
                 continue;
             }
             $seen[$fingerprint] = true;
+
+            // Purged after its retention window and still on the source: leave it
+            // deleted unless the source is clearly advertising it afresh.
+            if ($this->isStalePurged($listing, $fingerprint)) {
+                RawListing::query()->where('fingerprint', $fingerprint)
+                    ->where('status', RawListingStatus::Purged->value)
+                    ->update(['fetched_at' => Carbon::now()]);
+                $duplicated++;
+
+                continue;
+            }
 
             ['job' => $job, 'created' => $wasCreated] = $this->ingestion->upsert($source, $listing);
 
@@ -114,6 +128,39 @@ class SourceIngestor
             'listings_updated' => $updated,
             'listings_duplicated' => $duplicated,
         ];
+    }
+
+    /**
+     * True when this listing's job was deleted by `jobs:purge-expired` and
+     * nothing says it has been re-advertised. Without this a source that never
+     * takes old adverts down would resurrect a purged job as brand new, because
+     * dateless items get "now" as their posting date.
+     *
+     * A re-advert is recognised by a closing date in the future or a posting
+     * date after the purge; the tombstones are then cleared and it is ingested
+     * normally.
+     */
+    private function isStalePurged(NormalizedListing $listing, string $fingerprint): bool
+    {
+        $tombstones = RawListing::query()
+            ->where('fingerprint', $fingerprint)
+            ->where('status', RawListingStatus::Purged->value);
+
+        $purgedAt = (clone $tombstones)->max('purged_at');
+        if ($purgedAt === null) {
+            return false;
+        }
+
+        $readvertised = ($listing->deadlineAt !== null && $listing->deadlineAt->isFuture())
+            || ($listing->publishedAt !== null && $listing->publishedAt->greaterThan(Carbon::parse($purgedAt)));
+
+        if ($readvertised) {
+            $tombstones->delete();
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -143,6 +190,7 @@ class SourceIngestor
                 'job_listing_id' => $jobListingId,
                 'fetched_at' => Carbon::now(),
                 'promoted_at' => $status === RawListingStatus::Promoted ? Carbon::now() : null,
+                'purged_at' => null,
             ],
         );
     }

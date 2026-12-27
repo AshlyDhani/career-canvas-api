@@ -3,6 +3,7 @@
 namespace App\Domains\Jobs\Http\Resources;
 
 use App\Domains\Jobs\Models\Job;
+use App\Domains\Jobs\Support\PublicSector;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,7 +27,8 @@ class JobListResource extends JsonResource
             'hub' => $this->whenLoaded('hub', fn () => $this->hub->slug),
             'company' => $this->whenLoaded('company', fn () => $this->company?->name),
             'logo' => $this->whenLoaded('company', fn () => $this->company?->logo),
-            'logo_url' => $this->whenLoaded('company', fn () => $this->company?->logo_url),
+            // A public sector employer with no logo of its own gets the coat of arms.
+            'logo_url' => $this->whenLoaded('company', fn () => PublicSector::logoUrlFor($this->company) ?? $this->company?->logo_url),
             'logo_bg' => $this->whenLoaded('company', fn () => $this->company?->logo_bg),
             'logo_fg' => $this->whenLoaded('company', fn () => $this->company?->logo_fg),
             'logo_bordered' => $this->whenLoaded('company', fn () => (bool) $this->company?->logo_bordered),
@@ -42,6 +44,7 @@ class JobListResource extends JsonResource
             'featured' => (bool) $this->is_featured,
             'source' => $this->source_name,
             'posted' => $this->published_at?->diffForHumans(['short' => true]),
+            'is_closed' => $this->isClosed(),
             'published_at' => $this->published_at?->toISOString(),
             'deadline_at' => $this->deadline_at?->toISOString(),
         ];

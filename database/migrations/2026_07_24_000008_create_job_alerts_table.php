@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream B — job_alerts (Module 5). Per-hub saved searches delivered by email.
+ * Stream B - job_alerts (Module 5). Per-hub saved searches delivered by email.
  * `filters` mirrors the frontend job-filter vocabulary (keywords, category,
  * location, type, level, mode) as flexible JSON. Actual dispatch is a scheduled
  * job (VPS worker per §7); this stream owns the storage + CRUD surface.

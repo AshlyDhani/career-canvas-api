@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream B — documents (Module 3). Metadata for files stored on the PRIVATE
+ * Stream B - documents (Module 3). Metadata for files stored on the PRIVATE
  * disk (uploaded CVs, certificates, cover letters). The binary never lives in
  * the DB and is only ever streamed back to its owner.
  */

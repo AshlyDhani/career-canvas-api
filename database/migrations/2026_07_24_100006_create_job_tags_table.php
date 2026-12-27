@@ -5,9 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A — Jobs core (docs/BACKEND_PLAN.md §5).
+ * Stream A - Jobs core (docs/BACKEND_PLAN.md §5).
  *
- * Free-form tags/skills per listing — the `tags: string[]` on the frontend
+ * Free-form tags/skills per listing - the `tags: string[]` on the frontend
  * FeaturedJob. Kept as child rows (a job hasMany tags) rather than a shared
  * vocabulary, matching the aggregated, source-driven nature of the data.
  */

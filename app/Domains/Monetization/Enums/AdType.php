@@ -2,7 +2,7 @@
 
 namespace App\Domains\Monetization\Enums;
 
-/** Stream D — kind of ad occupying a slot (Module 10). */
+/** Stream D - kind of ad occupying a slot (Module 10). */
 enum AdType: string
 {
     case AdSense = 'adsense'; // Google AdSense unit (client + slot ids)

@@ -41,7 +41,7 @@ class UpdateProfileRequest extends FormRequest
             'salary_max' => ['sometimes', 'nullable', 'integer', 'min:0', 'gte:salary_min'],
             'salary_currency' => ['sometimes', 'string', 'size:3'],
             'preferred_hub' => ['sometimes', Rule::in(Hub::values())],
-            // Private contact block — stored separately, never publicly serialized.
+            // Private contact block - stored separately, never publicly serialized.
             'contact' => ['sometimes', 'nullable', 'array'],
             'contact.name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'contact.email' => ['sometimes', 'nullable', 'email', 'max:255'],

@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stream D — the employer credit ledger (Module 10). All balance changes flow
+ * Stream D - the employer credit ledger (Module 10). All balance changes flow
  * through here so `balance_after` stays authoritative and spends can never
  * overdraw. Reads/writes are wrapped in a transaction with a row lock on the
  * user's prior entries to keep concurrent spends consistent.

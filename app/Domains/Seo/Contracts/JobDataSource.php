@@ -12,12 +12,12 @@ use App\Domains\Seo\Data\SeoJob;
  * directly, every SEO feature depends on this contract and receives {@see SeoJob}
  * / {@see SeoFacet} DTOs. Two implementations ship:
  *
- *   - EloquentJobDataSource — reads A's tables when they exist (guarded), empty
+ *   - EloquentJobDataSource - reads A's tables when they exist (guarded), empty
  *     before A lands. This is the production seam.
- *   - ArrayJobDataSource — an in-memory fixture used by tests and demos.
+ *   - ArrayJobDataSource - an in-memory fixture used by tests and demos.
  *
  * When Stream A merges, A can either keep the guarded reader or bind its own
- * implementation of this interface — no SEO code changes either way.
+ * implementation of this interface - no SEO code changes either way.
  */
 interface JobDataSource
 {
@@ -27,12 +27,21 @@ interface JobDataSource
     public function find(string $slug): ?SeoJob;
 
     /**
-     * Indexable jobs for a hub, newest first, for sitemaps. Expired jobs are
-     * excluded. $limit caps the result for sitemap size safety.
+     * Open jobs for a hub, newest first. Closed jobs are excluded (see
+     * closedForHub()). $limit caps the result for sitemap size safety.
      *
      * @return list<SeoJob>
      */
     public function forHub(string $hub, int $limit = 50000): array;
+
+    /**
+     * Closed jobs in a hub whose pages are still on the site (closed within the
+     * retention window), most recently closed first. They stay in the sitemap
+     * and stay indexable, but carry no JobPosting markup.
+     *
+     * @return list<SeoJob>
+     */
+    public function closedForHub(string $hub, int $limit = 50000): array;
 
     /**
      * Every indexable job across all hubs (sitemap index / counts).

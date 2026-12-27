@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — the paid half of Stream C's consent gate (Module 10). Records that
+ * Stream D - the paid half of Stream C's consent gate (Module 10). Records that
  * an employer bought access to a candidate's contact. Access is only granted
  * when BOTH this purchase is `active` AND the candidate accepted the Stream C
  * contact_unlock_request. `contact_unlock_request_id` references that row by

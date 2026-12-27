@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — the odds and ends of Module 10: the public price book, the
+ * Stream D - the odds and ends of Module 10: the public price book, the
  * CV-writing service lead capture, and a candidate's unlocked premium CV
  * templates. Kept together because none warrants its own controller.
  */
@@ -21,7 +21,7 @@ class MonetizationController extends Controller
 {
     public function __construct(private readonly AnalyticsRecorder $analytics) {}
 
-    /** GET /api/monetization/pricing — the public price book (from config). */
+    /** GET /api/monetization/pricing - the public price book (from config). */
     public function pricing(): JsonResponse
     {
         return ApiResponse::success([
@@ -33,7 +33,7 @@ class MonetizationController extends Controller
     }
 
     /**
-     * POST /api/cv-writing-leads — public lead capture for the paid CV-writing
+     * POST /api/cv-writing-leads - public lead capture for the paid CV-writing
      * service. Recorded as a `cv_writing_lead` analytics event (a conversion).
      */
     public function storeCvWritingLead(StoreCvWritingLeadRequest $request): JsonResponse
@@ -55,13 +55,13 @@ class MonetizationController extends Controller
         );
 
         return ApiResponse::success(
-            ['message' => 'Thanks — our CV-writing team will be in touch.'],
+            ['message' => 'Thanks, our CV-writing team will be in touch.'],
             status: 201,
         );
     }
 
     /**
-     * GET /api/me/premium-templates — cv_template ids the authenticated user has
+     * GET /api/me/premium-templates - cv_template ids the authenticated user has
      * unlocked via a confirmed premium_template payment. Entitlement lives in the
      * payments ledger, so no extra table is needed.
      */

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 class CandidateProfileController extends Controller
 {
     /**
-     * GET /api/candidate/profile — the authenticated candidate's own profile.
+     * GET /api/candidate/profile - the authenticated candidate's own profile.
      */
     public function show(Request $request): JsonResponse
     {
@@ -27,7 +27,7 @@ class CandidateProfileController extends Controller
     }
 
     /**
-     * PUT /api/candidate/profile — upsert the authenticated candidate's profile.
+     * PUT /api/candidate/profile - upsert the authenticated candidate's profile.
      */
     public function update(UpdateProfileRequest $request): JsonResponse
     {

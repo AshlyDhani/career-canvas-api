@@ -6,14 +6,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A — Jobs core (docs/BACKEND_PLAN.md §5). The central listing table.
+ * Stream A - Jobs core (docs/BACKEND_PLAN.md §5). The central listing table.
  *
- * TABLE NAME — `job_listings`, not `jobs`: Laravel's Foundation (Session 0)
+ * TABLE NAME - `job_listings`, not `jobs`: Laravel's Foundation (Session 0)
  * already owns a `jobs` table for the database queue driver
  * (0001_01_01_000002_create_jobs_table.php, QUEUE_CONNECTION=database). Stream A
  * must not collide with or alter another stream's table, so the business
  * listing table is `job_listings` and the Eloquent model is `Job` bound to it.
- * The public API is unaffected — routes are still /api/jobs.
+ * The public API is unaffected - routes are still /api/jobs.
  *
  * Full-text search: on PostgreSQL (dev/CI/prod) a STORED generated `search_vector`
  * tsvector + GIN index powers §5's hub-scoped and global search. On SQLite (the
@@ -45,7 +45,7 @@ return new class extends Migration
             $table->string('experience_level')->nullable();            // Entry | Mid | Senior | Lead / Staff
             $table->string('work_mode')->nullable();                    // Remote | Hybrid | On-site
 
-            // Salary — structured minor units (docs/API.md §2) + a pre-formatted
+            // Salary - structured minor units (docs/API.md §2) + a pre-formatted
             // display string, since aggregated sources often only give a string.
             $table->string('salary_display')->nullable();               // "USD 2,000 – 3,200 / month" | "Competitive"
             $table->unsignedBigInteger('salary_min')->nullable();       // minor units
@@ -66,13 +66,13 @@ return new class extends Migration
             $table->timestamp('published_at')->nullable();
             $table->timestamp('deadline_at')->nullable();               // "closing soon" sort
 
-            // Hub-specific — cruise-ship.
+            // Hub-specific - cruise-ship.
             $table->string('cruise_line')->nullable();
             $table->string('cruise_contract_duration')->nullable();
             $table->json('cruise_certifications')->nullable();
             $table->boolean('cruise_zw_eligible')->nullable();
 
-            // Hub-specific — remote.
+            // Hub-specific - remote.
             $table->string('remote_eligibility_label')->nullable();     // e.g. "Open worldwide", "Africa only"
             $table->string('remote_time_zone')->nullable();
             $table->char('remote_salary_currency', 3)->nullable();

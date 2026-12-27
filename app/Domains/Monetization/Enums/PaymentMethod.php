@@ -3,7 +3,7 @@
 namespace App\Domains\Monetization\Enums;
 
 /**
- * Stream D — how a manual payment was tendered. Reflects the Zimbabwe rails:
+ * Stream D - how a manual payment was tendered. Reflects the Zimbabwe rails:
  * bank transfer, mobile money (EcoCash/OneMoney), cash on collection, or other.
  */
 enum PaymentMethod: string

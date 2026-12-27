@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A — Jobs core (docs/BACKEND_PLAN.md §5).
+ * Stream A - Jobs core (docs/BACKEND_PLAN.md §5).
  *
  * Employers/companies that jobs are attributed to. Carries the brand-tile
  * fields the frontend job cards render (initials + logo colours), so the

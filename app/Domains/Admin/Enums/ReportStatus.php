@@ -2,7 +2,7 @@
 
 namespace App\Domains\Admin\Enums;
 
-/** Stream D — state of a job report (Module 13). */
+/** Stream D - state of a job report (Module 13). */
 enum ReportStatus: string
 {
     case Pending = 'pending';

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Stream D — an ad slot's configuration (Module 10). Admin-managed; the public
+ * Stream D - an ad slot's configuration (Module 10). Admin-managed; the public
  * reads active rows to render AdSense units or self-served banners, optionally
  * segmented by hub.
  */
@@ -45,7 +45,7 @@ class AdPlacement extends Model
     }
 
     /**
-     * Active and within its (optional) run window — what the public should see.
+     * Active and within its (optional) run window - what the public should see.
      *
      * @param  Builder<AdPlacement>  $query
      */

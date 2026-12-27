@@ -2,6 +2,7 @@
 
 namespace App\Domains\Seo\Services;
 
+use App\Domains\Jobs\Models\Job;
 use App\Domains\Seo\Contracts\JobDataSource;
 use App\Domains\Seo\Data\SeoCompany;
 use App\Domains\Seo\Data\SeoJob;
@@ -15,11 +16,11 @@ use Illuminate\Support\Facades\Schema;
  *
  * PARALLEL-SAFETY: this NEVER creates, alters or writes A's tables, and never
  * imports A's Eloquent models. It reads via the query builder and is fully
- * guarded — if the listings table (or a related table/column) is absent, the
+ * guarded - if the listings table (or a related table/column) is absent, the
  * affected read degrades to empty rather than throwing, so the whole SEO
  * surface stays green even against a bare foundation.
  *
- * Stream A's business listings table is `job_listings` (NOT `jobs` — the
+ * Stream A's business listings table is `job_listings` (NOT `jobs` - the
  * Foundation's DB queue driver already owns `jobs`; streams never collide on a
  * table name, §3). A relates everything by FK: the hub lives in `hub_id`
  * (→ `hubs`), the company in `company_id` (→ `companies`), category/location
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Schema;
  * (`job_eligibility_labels`, `job_tags`). This reader joins the parents and
  * hydrates the children so JobPosting gets its hub slug, hiringOrganization,
  * applicantLocationRequirements (← eligibility) and keywords (← tags).
- * (Closes E-FU-1 + folds in A-FU-1 — see docs/BACKEND_PLAN.md §9.)
+ * (Closes E-FU-1 + folds in A-FU-1 - see docs/BACKEND_PLAN.md §9.)
  */
 final class EloquentJobDataSource implements JobDataSource
 {
@@ -40,7 +41,8 @@ final class EloquentJobDataSource implements JobDataSource
             return null;
         }
 
-        // A single job — including expired ones, so its page can render noindex.
+        // A single job, closed ones included: their pages stay up for the
+        // retention window and still need meta.
         $rows = $this->baseQuery()->where(self::TABLE.'.slug', $slug)->limit(1)->get();
 
         return $this->hydrate($rows)[0] ?? null;
@@ -54,6 +56,31 @@ final class EloquentJobDataSource implements JobDataSource
 
         $rows = $this->liveQuery()
             ->where('hubs.slug', $hub)
+            ->limit($limit)
+            ->get();
+
+        return $this->hydrate($rows);
+    }
+
+    public function closedForHub(string $hub, int $limit = 50000): array
+    {
+        if (! $this->available() || ! $this->hasHubJoin()
+            || ! Schema::hasColumn(self::TABLE, 'status') || ! Schema::hasColumn(self::TABLE, 'deadline_at')) {
+            return [];
+        }
+
+        $t = self::TABLE;
+        $cutoff = now()->subDays(Job::CLOSED_RETENTION_DAYS);
+
+        // Mirrors Job::scopeViewable() minus the open listings: expired or past
+        // the deadline, but not yet past the retention window.
+        $rows = $this->baseQuery()
+            ->where('hubs.slug', $hub)
+            ->whereIn("{$t}.status", ['published', 'expired'])
+            ->where(fn ($w) => $w->whereNull("{$t}.published_at")->orWhere("{$t}.published_at", '<=', now()))
+            ->where(fn ($w) => $w->where("{$t}.status", 'expired')->orWhere("{$t}.deadline_at", '<', now()))
+            ->where(fn ($w) => $w->whereNull("{$t}.deadline_at")->orWhere("{$t}.deadline_at", '>=', $cutoff))
+            ->orderByDesc("{$t}.deadline_at")
             ->limit($limit)
             ->get();
 
@@ -142,6 +169,11 @@ final class EloquentJobDataSource implements JobDataSource
         if (Schema::hasColumn(self::TABLE, 'status')) {
             $q->whereIn(self::TABLE.'.status', ['published', 'live', 'active']);
         }
+        // Scheduled listings (published_at in the future) 404 on the job API, so
+        // they must not be advertised in the sitemap either.
+        if (Schema::hasColumn(self::TABLE, 'published_at')) {
+            $q->where(fn ($w) => $w->whereNull(self::TABLE.'.published_at')->orWhere(self::TABLE.'.published_at', '<=', now()));
+        }
         foreach (['deadline_at', 'expires_at', 'valid_through'] as $col) {
             if (Schema::hasColumn(self::TABLE, $col)) {
                 $q->where(fn ($w) => $w->whereNull(self::TABLE.".{$col}")->orWhere(self::TABLE.".{$col}", '>=', now()));
@@ -159,7 +191,7 @@ final class EloquentJobDataSource implements JobDataSource
     /**
      * Turn raw listing rows into {@see SeoJob} DTOs, attaching each row's
      * eligibility labels and tags fetched in two batched child queries (one
-     * `whereIn` each — no N+1).
+     * `whereIn` each - no N+1).
      *
      * @param  Collection<int, object>  $rows
      * @return list<SeoJob>
@@ -234,9 +266,13 @@ final class EloquentJobDataSource implements JobDataSource
             $data['salary_unit'] = strtoupper((string) $data['salary_period']);
         }
 
-        // Expired flag for noindex: derive from lifecycle status when present.
+        // Closed flag (no JobPosting markup): derive from lifecycle status.
         if (! isset($data['expired']) && isset($data['status'])) {
             $data['expired'] = in_array($data['status'], ['expired', 'closed'], true);
+        }
+        // Withdrawn (noindex): taken down or never published, so the page 404s.
+        if (! isset($data['withdrawn']) && isset($data['status'])) {
+            $data['withdrawn'] = in_array($data['status'], ['closed', 'draft'], true);
         }
 
         return SeoJob::fromArray($data);

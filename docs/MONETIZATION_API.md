@@ -1,7 +1,7 @@
-# Monetization, Admin & Trust API — Stream D
+# Monetization, Admin & Trust API - Stream D
 
 Modules 10, 12, 13 of the Zimbabwe Opportunities Platform. Every endpoint follows
-the shared envelope, pagination, and error conventions in [API.md](API.md) — this
+the shared envelope, pagination, and error conventions in [API.md](API.md) - this
 doc only covers Stream D's surface. All money is **integer minor units** with a
 separate ISO-4217 `currency` (docs/API.md §2).
 
@@ -19,12 +19,12 @@ It **references** other streams' rows **by value** (no FK, no schema change,
 docs/BACKEND_PLAN.md §3): `job_posts` / `job_listings` (featured placements,
 reports), `cv_templates` (premium templates), and Stream C's
 `contact_unlock_requests` (the consent gate). Three cross-stream **row** writes
-are performed through the owner's Eloquent model — never their schema — and are
+are performed through the owner's Eloquent model - never their schema - and are
 deliberate Stream D responsibilities per the plan:
 
-- `employer_profiles.verification_status` — admin employer approval.
-- `job_posts.status` / `is_featured` — admin job approval + featuring.
-- `employer_profiles.embed_settings.branding` — §5.1 white-label flip (the
+- `employer_profiles.verification_status` - admin employer approval.
+- `job_posts.status` / `is_featured` - admin job approval + featuring.
+- `employer_profiles.embed_settings.branding` - §5.1 white-label flip (the
   `EmployerProfile` model documents that "Stream D flips this").
 
 ---
@@ -44,7 +44,7 @@ Zimbabwe lacks a reliable card rail, so every paid feature is human-confirmed:
 | `featured_placement` | activates a `featured_placements` row + flips a direct post's `is_featured` |
 | `contact_access` | activates the linked `contact_access_purchases` row (iff consent still stands) |
 | `white_label` | flips the payer's embed `branding` flag off (§5.1) |
-| `premium_template` · `paid_posting` · `cv_writing` · `ad_placement` | no side effect — the confirmed payment **is** the entitlement / order record |
+| `premium_template` · `paid_posting` · `cv_writing` · `ad_placement` | no side effect - the confirmed payment **is** the entitlement / order record |
 
 Status is one-way: only a `pending` payment can be confirmed or rejected
 (`INVALID_STATE` / 422 otherwise). Every admin decision is written to
@@ -54,16 +54,16 @@ Status is one-way: only a `pending` payment can be confirmed or rejected
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| `GET` | `/api/payments` | — | the caller's own payments (paginated) |
+| `GET` | `/api/payments` | - | the caller's own payments (paginated) |
 | `POST` | `/api/payments` | `purpose`, `method`, `amount`, `reference?`, `currency?`, `payable_type?`, `payable_id?`, `metadata?` | `201` pending payment |
-| `GET` | `/api/payments/{payment}` | — | one of the caller's payments (403 otherwise) |
-| `GET` | `/api/me/premium-templates` | — | `cv_template` ids unlocked via confirmed payments |
+| `GET` | `/api/payments/{payment}` | - | one of the caller's payments (403 otherwise) |
+| `GET` | `/api/me/premium-templates` | - | `cv_template` ids unlocked via confirmed payments |
 
 ### Admin payment endpoints (auth: admin)
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| `GET` | `/api/admin/payments?status=` | — | confirmation worklist |
+| `GET` | `/api/admin/payments?status=` | - | confirmation worklist |
 | `POST` | `/api/admin/payments/{payment}/confirm` | `admin_note?` | confirmed + fulfilled |
 | `POST` | `/api/admin/payments/{payment}/reject` | `admin_note?` | rejected |
 
@@ -90,7 +90,7 @@ spent on featuring or contact access.
 `featured_placements` is the source of truth for a paid promotion window over a
 job (referenced by value). Two ways to buy:
 
-- **Credits (instant):** `POST /api/employer/featured-placements` — employer
+- **Credits (instant):** `POST /api/employer/featured-placements` - employer
   features their **own** post (403 otherwise); debits credits and activates.
 - **Payment:** a `featured_placement` payment, activated on admin confirm.
 
@@ -109,13 +109,13 @@ job (referenced by value). Two ways to buy:
 The **paid** half of Stream C's consent gate. Contact is revealed only when
 **both** gates are open: (1) the candidate accepted the Stream C
 `contact_unlock_request` (**consent**) and (2) an active contact-access purchase
-exists (**payment**). Paying never substitutes for consent — a purchase without
+exists (**payment**). Paying never substitutes for consent - a purchase without
 an accepted unlock returns `CONSENT_REQUIRED` (422). The reveal itself remains in
 Stream C's resource.
 
 | Method | Path | Auth | Body |
 |---|---|---|---|
-| `GET` | `/api/employer/contact-access` | employer | — |
+| `GET` | `/api/employer/contact-access` | employer | - |
 | `POST` | `/api/employer/contact-access` | employer | `candidate_user_id`, `pay_with` (`credits`\|`payment`), `method?`, `reference?` |
 
 `pay_with=credits` activates immediately; `pay_with=payment` returns a pending
@@ -137,7 +137,7 @@ payment + pending purchase that activates on admin confirmation.
 
 ---
 
-## Admin approvals (Module 12) — the Stream D DoD
+## Admin approvals (Module 12) - the Stream D DoD
 
 | Method | Path | Returns |
 |---|---|---|
@@ -152,7 +152,7 @@ An audited admin surface distinct from Stream C's own self-service transitions.
 
 ---
 
-## Trust & Safety — reported jobs (Module 13)
+## Trust & Safety - reported jobs (Module 13)
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
@@ -169,7 +169,7 @@ An audited admin surface distinct from Stream C's own self-service transitions.
 
 ---
 
-## Analytics (Module 13) — hub-segmented
+## Analytics (Module 13) - hub-segmented
 
 Every event carries the `hub` it happened in, so all metrics slice per hub.
 

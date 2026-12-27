@@ -10,7 +10,7 @@ use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 
 /**
- * Apply routing — what the "Apply Now" button on a job page should do.
+ * Apply routing - what the "Apply Now" button on a job page should do.
  *
  * Three routes, in precedence order: a syndicated employer post takes the
  * in-platform form, a listing whose source spelled out how to apply shows those
@@ -105,7 +105,7 @@ it('lets a candidate apply through the form the job page points at', function ()
 
 /*
 |--------------------------------------------------------------------------
-| Syndication — an employer post appearing in (and leaving) the public feed
+| Syndication - an employer post appearing in (and leaving) the public feed
 |--------------------------------------------------------------------------
 */
 
@@ -149,7 +149,7 @@ it('detaches the listing when a post is hard-deleted so no dead form is offered'
         ->and($job->apply_method)->not->toBe(ApplyMethod::Internal);
 });
 
-/** A live, admin-approved post — the only kind that reaches the public feed. */
+/** A live, admin-approved post - the only kind that reaches the public feed. */
 function liveJobPost(array $attributes = []): JobPost
 {
     $profile = EmployerProfile::factory()->create([

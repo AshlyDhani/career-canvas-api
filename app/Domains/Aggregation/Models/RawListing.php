@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $job_listing_id
  * @property Carbon|null $fetched_at
  * @property Carbon|null $promoted_at
+ * @property Carbon|null $purged_at
  * @property-read Source $source
  */
 class RawListing extends Model
@@ -41,7 +42,7 @@ class RawListing extends Model
     protected $fillable = [
         'source_id', 'source_run_id', 'external_id', 'fingerprint', 'content_hash',
         'title', 'company', 'location', 'url', 'apply_url', 'payload',
-        'status', 'job_listing_id', 'fetched_at', 'promoted_at',
+        'status', 'job_listing_id', 'fetched_at', 'promoted_at', 'purged_at',
     ];
 
     protected function casts(): array
@@ -51,6 +52,7 @@ class RawListing extends Model
             'status' => RawListingStatus::class,
             'fetched_at' => 'datetime',
             'promoted_at' => 'datetime',
+            'purged_at' => 'datetime',
         ];
     }
 

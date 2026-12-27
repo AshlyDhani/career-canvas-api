@@ -29,7 +29,7 @@ class JobPostFactory extends Factory
             'employment_type' => fake()->randomElement(['full_time', 'part_time', 'contract', 'internship']),
             'level' => fake()->randomElement(['entry', 'mid', 'senior']),
             'mode' => fake()->randomElement(['onsite', 'remote', 'hybrid']),
-            'category' => fake()->randomElement(['Engineering', 'Sales', 'Operations', 'Finance']),
+            'category' => fake()->randomElement(['Engineering', 'Sales & Marketing', 'Management & Executive', 'Accounting & Finance']),
             'hub' => fake()->randomElement(['zimbabwe', 'cruise-ship', 'remote']),
             'salary_min' => 50000,
             'salary_max' => 90000,

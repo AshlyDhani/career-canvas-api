@@ -11,8 +11,8 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * Shared list handler for both /api/jobs (global) and /api/hubs/{hub}/jobs
- * (hub-scoped). Applies validated filters, paginates, and — when nothing
- * matches — attaches §5 "no results" suggestions scoped to the same hub.
+ * (hub-scoped). Applies validated filters, paginates, and - when nothing
+ * matches - attaches §5 "no results" suggestions scoped to the same hub.
  */
 class ListJobs
 {

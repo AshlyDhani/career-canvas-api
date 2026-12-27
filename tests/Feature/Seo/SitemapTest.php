@@ -6,7 +6,8 @@ require_once __DIR__.'/Helpers.php';
 
 /**
  * Stream E DoD: XML sitemap output (index + per-hub + articles), robots.txt and
- * llms.txt. Live jobs appear; expired jobs and non-indexable articles do not.
+ * llms.txt. Live jobs appear, closed jobs stay while their page is up; purge-due
+ * jobs and non-indexable articles do not.
  * Uses bindJobs()/sampleJob() from Helpers.php.
  */
 it('serves a sitemap index listing every hub and the articles sitemap', function () {
@@ -25,9 +26,10 @@ it('serves a sitemap index listing every hub and the articles sitemap', function
         ->and($xml)->not->toContain('/api/seo/');
 });
 
-it('lists live jobs in the per-hub sitemap and omits expired ones', function () {
+it('lists live and recently closed jobs in the per-hub sitemap and omits purge-due ones', function () {
     bindJobs([
         sampleJob(['slug' => 'live-job', 'valid_through' => '2099-01-01T00:00:00Z']),
+        sampleJob(['slug' => 'closed-job', 'valid_through' => now()->subDays(20)->toIso8601String()]),
         sampleJob(['slug' => 'expired-job', 'valid_through' => '2020-01-01T00:00:00Z']),
     ]);
 
@@ -35,6 +37,8 @@ it('lists live jobs in the per-hub sitemap and omits expired ones', function () 
 
     expect($xml)->toContain('<urlset')
         ->and($xml)->toContain('/jobs/live-job')
+        // Closed within the 90-day window: its page is still up, so it stays.
+        ->and($xml)->toContain('/jobs/closed-job')
         ->and($xml)->not->toContain('/jobs/expired-job')
         // Hub landing + category + location + company facet pages are present too.
         ->and($xml)->toContain('/zimbabwe');

@@ -3,13 +3,14 @@
 namespace App\Domains\Candidate\Http\Resources;
 
 use App\Domains\Candidate\Models\Cv;
+use App\Domains\Candidate\Support\CvWatermark;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * OWNER representation of a built CV. Returned only to the authenticated owner,
  * so it may include everything about the CV structure. It still carries no
- * contact details — those live on the profile and are fetched separately.
+ * contact details - those live on the profile and are fetched separately.
  *
  * @mixin Cv
  */
@@ -31,6 +32,8 @@ class CvResource extends JsonResource
                 'name' => $this->whenLoaded('template', fn () => $this->template->name),
             ],
             'sections' => CvSectionResource::collection($this->whenLoaded('sections')),
+            // True while this owner's PDFs carry the free-plan line (see CvWatermark).
+            'watermarked' => CvWatermark::appliesTo($request->user()),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

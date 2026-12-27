@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Stream D — records privileged actions to the immutable admin_actions log
+ * Stream D - records privileged actions to the immutable admin_actions log
  * (Module 12). Call once per admin mutation so there is a complete audit trail.
  */
 class AdminAudit

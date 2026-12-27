@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream C — the consent flow. Employers open contact-unlock requests; the
+ * Stream C - the consent flow. Employers open contact-unlock requests; the
  * CANDIDATE decides. Employers NEVER auto-receive contact info: it is revealed
  * (by ContactUnlockRequestResource) only while status = accepted. Enforced
  * entirely server-side (BACKEND_PLAN §5).
@@ -25,7 +25,7 @@ class ContactUnlockController extends Controller
 {
     use InteractsWithEmployer;
 
-    /** GET /api/employer/contact-unlocks — the employer's outgoing requests. */
+    /** GET /api/employer/contact-unlocks - the employer's outgoing requests. */
     public function index(Request $request): JsonResponse
     {
         $profile = $this->employerProfile($request);
@@ -39,7 +39,7 @@ class ContactUnlockController extends Controller
     }
 
     /**
-     * POST /api/employer/contact-unlocks — request a candidate's contact.
+     * POST /api/employer/contact-unlocks - request a candidate's contact.
      * Idempotent per employer↔candidate pair: re-requesting resets to pending.
      */
     public function store(StoreContactUnlockRequest $request): JsonResponse
@@ -61,13 +61,13 @@ class ContactUnlockController extends Controller
 
         $unlock->load('candidate');
 
-        // Notify the candidate — nothing is revealed to the employer yet.
+        // Notify the candidate - nothing is revealed to the employer yet.
         $unlock->candidate->notify(new ContactUnlockRequested($unlock));
 
         return ApiResponse::success(new ContactUnlockRequestResource($unlock), status: 201);
     }
 
-    /** GET /api/candidate/contact-unlocks — requests awaiting THIS candidate. */
+    /** GET /api/candidate/contact-unlocks - requests awaiting THIS candidate. */
     public function incoming(Request $request): JsonResponse
     {
         $requests = ContactUnlockRequest::where('candidate_user_id', $request->user()->id)

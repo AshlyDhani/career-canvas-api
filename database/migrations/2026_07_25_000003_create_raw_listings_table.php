@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A2 — Aggregation. Staging table: the raw item as fetched, before it is
+ * Stream A2 - Aggregation. Staging table: the raw item as fetched, before it is
  * normalized and promoted into Stream A's `job_listings` via JobIngestionService.
  * A2 OWNS this table.
  *
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  * a re-run updates rather than duplicates; also indexed globally so the same job
  * seen across two sources collapses onto one promoted listing.
  *
- * `job_listing_id` is a loose reference (no FK) to the promoted listing — the
+ * `job_listing_id` is a loose reference (no FK) to the promoted listing - the
  * platform's cross-stream convention (Stream B/C never FK across streams), so
  * this table never depends on A's schema at migrate time and A can never break
  * our migrations. It is the attribution back-link used by expiry.

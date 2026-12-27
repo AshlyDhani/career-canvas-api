@@ -10,7 +10,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * PARALLEL-SAFETY CONTRACT (docs/BACKEND_PLAN.md §3): every stream edits ONLY
  * its own routes/<domain>.php. routes/api.php stays a no-op loader that nobody
- * touches. To add a new domain, append its slug to $domains below — that is the
+ * touches. To add a new domain, append its slug to $domains below - that is the
  * only shared edit, and it belongs to Session 0 / Foundation.
  *
  * Every file is grouped under the `api` middleware and the `/api` prefix, so a
@@ -25,7 +25,7 @@ class RouteServiceProvider extends ServiceProvider
      * @var array<int, string>
      */
     public array $domains = [
-        'auth',          // Shared — Session 0 (register / login / me / logout)
+        'auth',          // Shared - Session 0 (register / login / me / logout)
         'jobs',          // Stream A
         'candidate',     // Stream B
         'employer',      // Stream C

@@ -58,7 +58,7 @@ it('returns null when there is no apply section at all', function () {
 });
 
 it('does not mistake prose beginning with "Applications" for a heading', function () {
-    // The heading test requires a whole short line, so this stays body copy —
+    // The heading test requires a whole short line, so this stays body copy -
     // and with no heading above it, there is nothing to extract.
     $description = 'Applications should be sent to the Human Resources Department via email.';
 

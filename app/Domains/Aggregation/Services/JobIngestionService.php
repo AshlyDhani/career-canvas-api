@@ -3,15 +3,17 @@
 namespace App\Domains\Aggregation\Services;
 
 use App\Domains\Aggregation\Models\Source;
+use App\Domains\Aggregation\Support\CompanyNameExtractor;
 use App\Domains\Aggregation\Support\NormalizedListing;
 use App\Domains\Jobs\Enums\EmploymentType;
 use App\Domains\Jobs\Enums\JobStatus;
 use App\Domains\Jobs\Enums\WorkMode;
-use App\Domains\Jobs\Models\Category;
 use App\Domains\Jobs\Models\Company;
 use App\Domains\Jobs\Models\Hub;
 use App\Domains\Jobs\Models\Job;
 use App\Domains\Jobs\Models\Location;
+use App\Domains\Jobs\Services\CategoryAssigner;
+use App\Domains\Jobs\Support\PublicSector;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -24,18 +26,20 @@ use Illuminate\Support\Str;
  * so this class treats A's PUBLIC model API as the contract: the model's
  * `$fillable`, its hub/company/category/location relations, and
  * `refreshSearchDocument()`. If Stream A later publishes a formal ingestion
- * service/contract, swap the body of upsert() to call it — nothing else in A2
+ * service/contract, swap the body of upsert() to call it - nothing else in A2
  * touches `job_listings`.
  *
  * Dedup & write-confinement: the promoted slug carries an `-agg-<fp>` suffix
  * derived from the title+company+location fingerprint. That guarantees two
- * properties at once — identical listings seen across sources collapse onto one
+ * properties at once - identical listings seen across sources collapse onto one
  * row (dedup), and A2 can NEVER overwrite a Direct/employer-posted listing,
  * because those slugs never carry the suffix. A2 only ever creates or updates
  * rows it created.
  */
 class JobIngestionService
 {
+    public function __construct(private readonly CategoryAssigner $categories) {}
+
     /**
      * Create or update a job_listing from a normalized item + its source.
      *
@@ -44,11 +48,30 @@ class JobIngestionService
     public function upsert(Source $source, NormalizedListing $listing): array
     {
         $hub = $this->resolveHub($source->hub_slug);
-        // A job board is the SOURCE of a listing, never its employer.
-        $company = strcasecmp(trim((string) $listing->company), $source->name) === 0
+        // A job board is the SOURCE of a listing, never its employer. An employer's
+        // own careers site (`config.employer_site`) is both, so its name stays.
+        $employerSite = (bool) (((array) $source->config)['employer_site'] ?? false);
+        $companyName = ! $employerSite && strcasecmp(trim((string) $listing->company), $source->name) === 0
             ? null
-            : $this->resolveCompany($listing->company, $listing->logoUrl);
-        $category = $this->resolveCategory($listing->category);
+            : $listing->company;
+
+        // No employer from the source: read it from the posting's own text when it
+        // names one outright (never guessed for anonymous "our client" adverts).
+        if (blank($companyName)) {
+            $companyName = CompanyNameExtractor::extract($listing->title, $listing->description, $source->hub_slug, $source->name);
+        }
+
+        $company = $this->resolveCompany($companyName, $listing->logoUrl);
+
+        // A government portal or council site (`config.public_sector`): its
+        // employers are filed as public sector, which gives one without a logo
+        // the coat of arms. An industry someone already set is left alone.
+        if ($company !== null && blank($company->industry) && ! empty(((array) $source->config)['public_sector'])) {
+            $company->forceFill(['industry' => PublicSector::INDUSTRY])->save();
+        }
+        // Never a category of the source's making: the posting is read and filed
+        // under the fixed list (CategoryTaxonomy). The source's label is evidence.
+        $category = $this->categories->classify($listing->title, $listing->category, $listing->description, $source->hub_slug);
         $location = $this->resolveLocation($listing->location);
 
         $fingerprint = $listing->fingerprint();
@@ -66,7 +89,9 @@ class JobIngestionService
             [
                 'hub_id' => $hub->id,
                 'company_id' => $company?->id,
-                'category_id' => $category?->id,
+                // A category an admin set by hand survives the next scrape.
+                'category_id' => $existing?->category_locked && $existing->category_id !== null ? $existing->category_id : $category->id,
+                'source_category' => filled($listing->category) ? Str::limit(trim((string) $listing->category), 250, '') : null,
                 'location_id' => $location?->id,
                 'title' => $listing->title,
                 'description' => $listing->description,
@@ -78,12 +103,13 @@ class JobIngestionService
                 'salary_currency' => $source->default_currency,
                 // Unknown pay is unknown, not "competitive".
                 'salary_is_competitive' => false,
-                // Source attribution (Module 10) — the columns Stream A reserved for A2.
+                // Source attribution (Module 10) - the columns Stream A reserved for A2.
                 'source_name' => $source->name,
                 'source_url' => $listing->url,
                 'apply_url' => $listing->applyUrl ?? $listing->url,
                 'flyer_url' => self::cleanImageUrl($listing->flyerUrl),
-                'status' => JobStatus::Published->value,
+                // Closed is a manual take-down (admin panel); a re-scrape must not undo it.
+                'status' => $existing?->status === JobStatus::Closed ? JobStatus::Closed->value : JobStatus::Published->value,
                 'published_at' => $publishedAt,
                 'deadline_at' => $listing->deadlineAt ?? (clone $publishedAt)->addDays(30),
             ],
@@ -124,7 +150,9 @@ class JobIngestionService
             return null;
         }
 
-        $company = Company::firstOrCreate(
+        // A name that was merged into another company (CompanyMerger) is filed
+        // with the survivor instead of bringing the duplicate back.
+        $company = Company::findBySlugOrAlias(Str::slug($name)) ?? Company::firstOrCreate(
             ['slug' => Str::slug($name)],
             [
                 'name' => $name,
@@ -132,35 +160,30 @@ class JobIngestionService
             ],
         );
 
-        // Pick up the employer's real logo as soon as any source shows one.
+        // Pick up the employer's real logo as soon as any source shows one,
+        // unless the employer runs the page themselves: then theirs stays.
         $logoUrl = self::cleanImageUrl($logoUrl);
-        if ($logoUrl !== null && $company->logo_url !== $logoUrl) {
+        if ($logoUrl !== null && $company->logo_url !== $logoUrl && ! $company->employers()->exists()) {
             $company->forceFill(['logo_url' => $logoUrl])->save();
         }
 
         return $company;
     }
 
-    /** Only http(s) image URLs are stored; anything else is dropped. */
+    /**
+     * Only http(s) URLs, or one of our own copies of a flyer or PDF notice
+     * (`/storage/job-media/...`, see ListingMedia), are stored; anything else is
+     * dropped.
+     */
     private static function cleanImageUrl(?string $url): ?string
     {
         $url = trim((string) $url);
 
-        return $url !== '' && strlen($url) <= 1000 && preg_match('#^https?://#i', $url) === 1 ? $url : null;
-    }
-
-    private function resolveCategory(?string $name): ?Category
-    {
-        $name = trim((string) $name);
-
-        if ($name === '') {
-            return null;
+        if (ListingMedia::isOwn($url)) {
+            return $url;
         }
 
-        return Category::firstOrCreate(
-            ['slug' => Str::slug($name)],
-            ['name' => $name],
-        );
+        return $url !== '' && strlen($url) <= 1000 && preg_match('#^https?://#i', $url) === 1 ? $url : null;
     }
 
     private function resolveLocation(?string $label): ?Location

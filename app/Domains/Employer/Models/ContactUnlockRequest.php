@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream C — the consent gate. An employer's request to see a candidate's
+ * Stream C - the consent gate. An employer's request to see a candidate's
  * contact details; revealed ONLY while status = Accepted (server-enforced).
  */
 class ContactUnlockRequest extends Model

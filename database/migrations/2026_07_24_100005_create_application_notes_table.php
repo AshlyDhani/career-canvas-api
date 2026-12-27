@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream C — Employer. Private notes an employer (or admin) attaches to an
+ * Stream C - Employer. Private notes an employer (or admin) attaches to an
  * application in the inbox. Never exposed to the candidate.
  */
 return new class extends Migration

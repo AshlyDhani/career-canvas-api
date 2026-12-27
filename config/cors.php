@@ -6,7 +6,7 @@
 |--------------------------------------------------------------------------
 |
 | The frontend runs on Cloudflare (Pages) and calls this API cross-origin with
-| a Bearer token — NOT cookies — so `supports_credentials` stays false.
+| a Bearer token - NOT cookies - so `supports_credentials` stays false.
 |
 | Allowed origins come from CORS_ALLOWED_ORIGINS in .env (comma-separated), so
 | ops can add preview/production domains without a code change. Defaults cover

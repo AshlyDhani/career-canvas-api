@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 /**
  * Expires aggregated listings whose deadline has passed.
  *
- * WRITE-CONFINEMENT: only listings A2 itself promoted are touched — the set of
+ * WRITE-CONFINEMENT: only listings A2 itself promoted are touched - the set of
  * `job_listings.id` referenced from `raw_listings.job_listing_id`. Direct/
  * employer posts (Stream A/C) are never mutated here, even if their deadline has
  * passed; their own lifecycle owns that. This keeps A2's writes to `job_listings`

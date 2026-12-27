@@ -12,18 +12,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stream D — analytics (Module 13). A public beacon appends events; admins read a
+ * Stream D - analytics (Module 13). A public beacon appends events; admins read a
  * hub-segmented summary. Every metric can be sliced per hub because each event
  * carries the hub it happened in.
  */
 class AnalyticsController extends Controller
 {
-    /** The three fixed hubs (mirrors Stream A) — summaries always list all three. */
+    /** The three fixed hubs (mirrors Stream A) - summaries always list all three. */
     private const HUBS = ['zimbabwe', 'cruise-ship', 'remote'];
 
     public function __construct(private readonly AnalyticsRecorder $recorder) {}
 
-    /** POST /api/analytics/events — public tracking beacon (allow-listed event types). */
+    /** POST /api/analytics/events - public tracking beacon (allow-listed event types). */
     public function track(TrackEventRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -41,7 +41,7 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * GET /api/admin/analytics?from=&to=&hub= — event totals, segmented by hub.
+     * GET /api/admin/analytics?from=&to=&hub= - event totals, segmented by hub.
      * Returns per-event-type counts overall and broken down per hub.
      */
     public function summary(Request $request): JsonResponse

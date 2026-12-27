@@ -2,7 +2,7 @@
 
 namespace App\Domains\Monetization\Enums;
 
-/** Stream D — state of a contact-access purchase (the paid half of the consent gate). */
+/** Stream D - state of a contact-access purchase (the paid half of the consent gate). */
 enum ContactAccessStatus: string
 {
     case Pending = 'pending';     // paid/awaiting confirmation; contact still hidden

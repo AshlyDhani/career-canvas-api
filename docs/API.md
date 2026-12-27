@@ -1,9 +1,9 @@
-# API Conventions — Career Canvas API
+# API Conventions - Career Canvas API
 
 **Every stream follows these conventions.** They exist so the Cloudflare frontend can
 consume any endpoint the same way, and so parallel sessions produce a consistent surface.
 The shapes here are enforced in code by `App\Domains\Shared\Support\ApiResponse` and the
-global exception handler in `bootstrap/app.php` — change them together.
+global exception handler in `bootstrap/app.php` - change them together.
 
 ---
 
@@ -12,7 +12,7 @@ global exception handler in `bootstrap/app.php` — change them together.
 - All endpoints are prefixed with `/api` (applied by `RouteServiceProvider`).
 - Auth uses **Sanctum personal-access tokens** sent as `Authorization: Bearer <token>`.
 - There is no URL version segment yet. If we ever need v2, add it as a route prefix in a
-  new domain file — never by mutating existing shapes.
+  new domain file - never by mutating existing shapes.
 
 ## 2. Serialization rules
 
@@ -45,7 +45,7 @@ Every successful response is wrapped:
 
 Build these with `ApiResponse::success($data, $meta, $status)`.
 
-Example — `POST /api/auth/login` → `200`:
+Example - `POST /api/auth/login` → `200`:
 
 ```json
 {
@@ -81,11 +81,11 @@ Every error (thrown or returned) is wrapped:
 }
 ```
 
-- `code` — stable, `SCREAMING_SNAKE_CASE`, safe for clients to branch on.
-- `message` — human-readable; safe to surface to end users.
-- `details` — **optional**, present for validation and debug info.
+- `code` - stable, `SCREAMING_SNAKE_CASE`, safe for clients to branch on.
+- `message` - human-readable; safe to surface to end users.
+- `details` - **optional**, present for validation and debug info.
 
-Build these with `ApiResponse::error($code, $message, $details, $status)`, or just throw —
+Build these with `ApiResponse::error($code, $message, $details, $status)`, or just throw -
 the global handler maps common exceptions:
 
 | Exception | HTTP | `error.code` |
@@ -148,8 +148,8 @@ Build with `ApiResponse::paginated($paginator, $items)`. Query params: `?page=` 
 |---|---|---|---|---|
 | `POST` | `/api/auth/register` | none | `name`, `email`, `password`, `password_confirmation`, `role?` (`candidate\|employer`) | `201` user + token |
 | `POST` | `/api/auth/login` | none | `email`, `password`, `device_name?` | `200` user + token |
-| `GET`  | `/api/me` | Bearer | — | `200` user |
-| `POST` | `/api/auth/logout` | Bearer | — | `200`, current token revoked |
+| `GET`  | `/api/me` | Bearer | - | `200` user |
+| `POST` | `/api/auth/logout` | Bearer | - | `200`, current token revoked |
 
 - `role` at registration is limited to `candidate` and `employer`; `admin` is granted
   server-side only.

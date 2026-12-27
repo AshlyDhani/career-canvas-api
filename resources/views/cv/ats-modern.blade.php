@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>{{ $identity['name'] }} — CV</title>
+    <title>{{ $identity['name'] }} - CV</title>
     <style>
-        /* ATS Modern — single column, sans-serif, teal accent rule. */
+        /* ATS Modern - single column, sans-serif, teal accent rule. */
         * { box-sizing: border-box; }
         body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; color: #202124; font-size: 10.5pt; line-height: 1.5; margin: 0; }
         .cv-header { margin-bottom: 18px; }

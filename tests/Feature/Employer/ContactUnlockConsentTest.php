@@ -21,7 +21,7 @@ it('walks the full unlock consent flow end-to-end (DoD)', function () {
     $profile = EmployerProfile::factory()->create(['user_id' => $employerUser->id]);
     $candidate = User::factory()->candidate()->create(['email' => 'talent@example.com']);
 
-    // 1. Employer requests contact — nothing is revealed, candidate is notified.
+    // 1. Employer requests contact - nothing is revealed, candidate is notified.
     Sanctum::actingAs($employerUser);
     $create = $this->postJson('/api/employer/contact-unlocks', [
         'candidate_user_id' => $candidate->id,

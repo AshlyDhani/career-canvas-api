@@ -12,23 +12,23 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream C — §5.1 embed widget management (employer dashboard). Generates,
+ * Stream C - §5.1 embed widget management (employer dashboard). Generates,
  * rotates, and revokes the opaque embed token, and edits embed settings.
- * `branding` is intentionally not editable here — Stream D (monetization)
+ * `branding` is intentionally not editable here - Stream D (monetization)
  * controls white-labelling.
  */
 class EmbedTokenController extends Controller
 {
     use InteractsWithEmployer;
 
-    /** GET /api/employer/embed — current token + settings + snippet URL. */
+    /** GET /api/employer/embed - current token + settings + snippet URL. */
     public function show(Request $request): JsonResponse
     {
         return ApiResponse::success(new EmbedSettingsResource($this->employerProfile($request)));
     }
 
     /**
-     * POST /api/employer/embed/token — generate or ROTATE the token. Rotating
+     * POST /api/employer/embed/token - generate or ROTATE the token. Rotating
      * instantly revokes the previous token (old snippets stop working).
      */
     public function regenerate(Request $request): JsonResponse
@@ -39,7 +39,7 @@ class EmbedTokenController extends Controller
         return ApiResponse::success(new EmbedSettingsResource($profile), status: 201);
     }
 
-    /** DELETE /api/employer/embed/token — revoke; the embed goes dark. */
+    /** DELETE /api/employer/embed/token - revoke; the embed goes dark. */
     public function revoke(Request $request): JsonResponse
     {
         $profile = $this->employerProfile($request);
@@ -48,7 +48,7 @@ class EmbedTokenController extends Controller
         return ApiResponse::success(new EmbedSettingsResource($profile));
     }
 
-    /** PATCH /api/employer/embed/settings — theme / max_jobs / hub / category. */
+    /** PATCH /api/employer/embed/settings - theme / max_jobs / hub / category. */
     public function updateSettings(UpdateEmbedSettingsRequest $request): JsonResponse
     {
         $profile = $this->employerProfile($request);

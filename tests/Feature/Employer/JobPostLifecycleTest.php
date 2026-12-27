@@ -79,3 +79,18 @@ it('adds and enforces required screening questions', function () {
     $this->postJson("/api/job-posts/{$post->id}/apply", ['cover_letter' => 'Hi'])
         ->assertStatus(422)->assertJsonPath('error.code', 'VALIDATION_ERROR');
 });
+
+it('shows a post salary on the public listing exactly as the employer typed it', function () {
+    $profile = actingEmployer();
+    $post = JobPost::factory()->create([
+        'employer_profile_id' => $profile->id, 'hub' => 'zimbabwe',
+        'salary_min' => 800, 'salary_max' => 1200, 'salary_currency' => 'USD', 'salary_period' => 'month',
+    ]);
+
+    $job = app(App\Domains\Employer\Services\JobPostSyndicationService::class)->publish($post);
+
+    // 800 means USD 800, not 800 cents.
+    expect($job->salary_display)->toBe('USD 800 - 1,200 / month')
+        ->and($job->salary_min)->toBe(800)
+        ->and($job->salary_max)->toBe(1200);
+});

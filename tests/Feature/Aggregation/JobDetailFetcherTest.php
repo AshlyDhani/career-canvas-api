@@ -22,7 +22,7 @@ it('extracts full structured data from a JSON-LD JobPosting', function () {
         ->and($detail['salaryDisplay'])->toBe('USD 1200–1800 / month')
         ->and($detail['publishedAt'])->toBe('2026-07-20')
         ->and($detail['deadlineAt'])->toBe('2026-08-15T23:59')
-        // Full description kept AS MARKUP — not the OG blurb.
+        // Full description kept AS MARKUP - not the OG blurb.
         ->and($detail['description'])->toContain('qualified Accountant')
         ->and($detail['description'])->toContain('general ledger')
         ->and($detail['description'])->not->toContain('OG blurb');
@@ -33,10 +33,10 @@ it('prefers the full HTML body over a truncated JSON-LD summary', function () {
     // posting (multiple sections) lives in the page markup.
     $detail = app(JobDetailFetcher::class)->parse(fixture('job-truncated-jsonld.html'));
 
-    // The full, multi-section description won — not the JSON-LD teaser.
+    // The full, multi-section description won - not the JSON-LD teaser.
     expect($detail['description'])->toContain('Duties and Responsibilities')
         ->and($detail['description'])->toContain('Qualifications and Experience')
-        ->and($detail['description'])->toContain('hiring.fliknik@gmail.com')
+        ->and($detail['description'])->toContain('hiring@example.test')
         // Inline ad script text is stripped, not leaked as content.
         ->and($detail['description'])->not->toContain('adsbygoogle')
         // The trailing "Similar Jobs" widget is trimmed off.
@@ -47,7 +47,7 @@ it('prefers the full HTML body over a truncated JSON-LD summary', function () {
         ->and($detail['deadlineAt'])->toBe('Aug. 25, 2026');
 });
 
-it('keeps the source structure — headings, paragraphs and lists — as safe markup', function () {
+it('keeps the source structure - headings, paragraphs and lists - as safe markup', function () {
     // Flattening a posting to plain text is what produced wall-of-text listings:
     // the newlines that carried the structure collapse to spaces once the body is
     // rendered as HTML. The body must arrive with its blocks intact.
@@ -76,7 +76,7 @@ it('rebuilds br-separated bullet runs as real list items', function () {
 
 it('strips scripts, styles, event handlers and unsafe links from the body', function () {
     // The body is rendered with dangerouslySetInnerHTML, so ingest is the only
-    // place this can be made safe. Nothing is passed through — the markup is
+    // place this can be made safe. Nothing is passed through - the markup is
     // rebuilt from an allow-list.
     $html = '<html><body><div class="job-description">'
         .'<p onclick="steal()">Apply now<img src=x onerror="alert(1)"></p>'
@@ -127,4 +127,18 @@ it('honours per-source XPath selectors for fields JSON-LD omits', function () {
 
     expect($detail['deadlineAt'])->toBe('2026-09-01')
         ->and($detail['description'])->toBe('Cook great food.');
+});
+
+it('lets a selector replace a JSON-LD field listed in selector_overrides', function () {
+    $html = '<html><script type="application/ld+json">'.json_encode([
+        '@context' => 'https://schema.org', '@type' => 'JobPosting', 'title' => 'Activity Manager',
+        'description' => '<p>Plan and run guest activities across the ship, lead a small team and report to the cruise director.</p>',
+        'hiringOrganization' => ['@type' => 'Organization', 'name' => 'The Job Board'],
+    ]).'</script><dl><dt>Recruiter:</dt><dd>Princess Cruises</dd></dl></html>';
+
+    $selectors = ['detail_selectors' => ['company' => "//dt[normalize-space()='Recruiter:']/following-sibling::dd[1]"]];
+    $fetcher = app(\App\Domains\Aggregation\Scrapers\JobDetailFetcher::class);
+
+    expect($fetcher->parse($html, $selectors)['company'])->toBe('The Job Board')
+        ->and($fetcher->parse($html, $selectors + ['selector_overrides' => ['company']])['company'])->toBe('Princess Cruises');
 });

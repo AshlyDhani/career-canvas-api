@@ -68,7 +68,7 @@ class CvSectionController extends Controller
     }
 
     /**
-     * PUT /api/candidate/cvs/{cv}/sections/reorder — persist a new order.
+     * PUT /api/candidate/cvs/{cv}/sections/reorder - persist a new order.
      */
     public function reorder(ReorderCvSectionsRequest $request, Cv $cv): JsonResponse
     {

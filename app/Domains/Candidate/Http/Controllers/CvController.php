@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 class CvController extends Controller
 {
     /**
-     * GET /api/candidate/cvs — the authenticated candidate's own CVs.
+     * GET /api/candidate/cvs - the authenticated candidate's own CVs.
      */
     public function index(Request $request): JsonResponse
     {
@@ -66,7 +66,7 @@ class CvController extends Controller
     }
 
     /**
-     * GET /api/candidate/cvs/{cv} — owner view with full sections.
+     * GET /api/candidate/cvs/{cv} - owner view with full sections.
      */
     public function show(Request $request, Cv $cv): JsonResponse
     {
@@ -111,7 +111,7 @@ class CvController extends Controller
     }
 
     /**
-     * GET /api/candidate/cvs/{cv}/preview — visibility-aware public projection.
+     * GET /api/candidate/cvs/{cv}/preview - visibility-aware public projection.
      *
      * Consent enforcement (docs/BACKEND_PLAN.md §5):
      *  - owner: may always preview their own CV (any visibility).
@@ -131,7 +131,7 @@ class CvController extends Controller
     }
 
     /**
-     * GET /api/candidate/cvs/{cv}/download — owner-only PDF (Module 4 DoD).
+     * GET /api/candidate/cvs/{cv}/download - owner-only PDF (Module 4 DoD).
      */
     public function download(Request $request, Cv $cv, CvPdfService $pdf): Response
     {
@@ -155,7 +155,7 @@ class CvController extends Controller
     }
 
     /**
-     * A candidate has at most one primary CV — demote the others when one is set.
+     * A candidate has at most one primary CV - demote the others when one is set.
      */
     private function syncPrimary(Cv $cv): void
     {

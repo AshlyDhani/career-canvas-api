@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Admin gate for A2's source-management endpoints. Referenced by class-string
  * only from routes/jobs.php (EnsureAdmin::class), so it never touches shared
- * middleware registration — the same pattern Stream C uses for EnsureRole
+ * middleware registration - the same pattern Stream C uses for EnsureRole
  * (docs/BACKEND_PLAN.md §3).
  *
  * Returns the shared FORBIDDEN envelope directly rather than throwing an

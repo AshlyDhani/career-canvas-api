@@ -92,7 +92,7 @@ class Source extends Model
     /**
      * Sources that are crawlable at all (enabled + robots-permitted). The
      * per-source frequency check is applied in PHP via isDue() so the query
-     * stays portable across PostgreSQL (prod/CI) and SQLite (local tests) —
+     * stays portable across PostgreSQL (prod/CI) and SQLite (local tests) -
      * no database-specific interval arithmetic.
      *
      * @param  Builder<Source>  $query

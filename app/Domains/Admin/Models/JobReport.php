@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — a user's report of a suspicious job (Module 13, Trust & Safety).
+ * Stream D - a user's report of a suspicious job (Module 13, Trust & Safety).
  * The job (Stream A `job_listings` or Stream C `job_posts`) is referenced by
  * value via (job_type, job_id); no FK (§3).
  */

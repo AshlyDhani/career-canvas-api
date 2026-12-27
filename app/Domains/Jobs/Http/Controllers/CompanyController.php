@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
 class CompanyController extends Controller
 {
     /**
-     * GET /api/companies — companies with published job counts, for the company
+     * GET /api/companies - companies with published job counts, for the company
      * filter. Featured first, then most roles.
      */
     public function index(): JsonResponse
@@ -34,17 +34,18 @@ class CompanyController extends Controller
     }
 
     /**
-     * GET /api/companies/{company} — a company plus its live listings (paginated).
+     * GET /api/companies/{company} - a company plus its live listings (paginated).
      */
     public function show(Company $company): JsonResponse
     {
         $company->loadCount(['jobs' => fn ($q) => $q->published()]);
 
         $query = $company->jobs()
-            ->published()
+            ->viewable()
             ->with(['hub', 'company', 'category', 'tags']);
 
-        JobQuery::orderRandomly($query);
+        JobQuery::closedLast($query);
+        $query->orderByDesc('published_at')->orderByDesc('id');
 
         $jobs = $query->paginate(15)->withQueryString();
 

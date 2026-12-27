@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| API routes — DO NOT ADD ROUTES HERE
+| API routes - DO NOT ADD ROUTES HERE
 |--------------------------------------------------------------------------
 |
 | This file is intentionally empty. Per-domain routes live in their own files

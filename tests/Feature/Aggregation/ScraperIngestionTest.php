@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * DoD (docs/BACKEND_PLAN.md §5, Stream A2): one source scraped end-to-end into
- * live listings with attribution + dedup — using a fixture, never the network.
+ * live listings with attribution + dedup - using a fixture, never the network.
  */
 function fakeVacancyMail(): Source
 {

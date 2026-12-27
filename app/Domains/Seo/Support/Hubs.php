@@ -5,7 +5,7 @@ namespace App\Domains\Seo\Support;
 /**
  * The three fixed hubs (docs/BACKEND_PLAN.md §5 / Stream A). Stream A owns the
  * `hubs` table, but the set is fixed and SEO must keep working before that
- * table exists — so the canonical facts live here as read-only value objects.
+ * table exists, so the canonical facts live here as read-only value objects.
  */
 final class Hubs
 {
@@ -27,7 +27,7 @@ final class Hubs
                 slug: self::ZIMBABWE,
                 name: 'Zimbabwe',
                 title: 'Jobs in Zimbabwe',
-                description: 'Current vacancies across Zimbabwe — Harare, Bulawayo and nationwide. Graduate roles, NGO jobs, government and private sector.',
+                description: 'Current vacancies across Zimbabwe: Harare, Bulawayo and nationwide. Graduate roles, NGO jobs, government and private sector.',
                 isRemote: false,
                 eligibilityDefaults: ['Zimbabwe'],
             ),
@@ -35,7 +35,7 @@ final class Hubs
                 slug: self::CRUISE_SHIP,
                 name: 'Cruise Ship',
                 title: 'Cruise Ship Jobs for Zimbabweans',
-                description: 'Cruise-line contracts open to Zimbabwean applicants — hospitality, deck, galley and entertainment roles with major cruise lines.',
+                description: 'Cruise-line contracts open to Zimbabwean applicants: hospitality, deck, galley and entertainment roles with major cruise lines.',
                 isRemote: false,
                 eligibilityDefaults: ['Zimbabwe'],
             ),
@@ -43,7 +43,7 @@ final class Hubs
                 slug: self::REMOTE,
                 name: 'Remote',
                 title: 'Remote Jobs Open to Zimbabweans',
-                description: 'Work-from-anywhere roles that hire in Zimbabwe — engineering, support, design and operations with global and pan-African teams.',
+                description: 'Work-from-anywhere roles that hire in Zimbabwe: engineering, support, design and operations with global and pan-African teams.',
                 isRemote: true,
                 eligibilityDefaults: ['Zimbabwe'],
             ),

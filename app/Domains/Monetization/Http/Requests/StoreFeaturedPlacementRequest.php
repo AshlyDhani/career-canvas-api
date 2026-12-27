@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * An employer featuring/sponsoring one of their own job posts by spending credits
- * (instant). The job is referenced by value — ownership is enforced in the
+ * (instant). The job is referenced by value - ownership is enforced in the
  * controller against the acting employer's posts.
  */
 class StoreFeaturedPlacementRequest extends FormRequest

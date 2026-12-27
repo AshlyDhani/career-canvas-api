@@ -9,7 +9,7 @@ use DOMXPath;
 
 /**
  * A thin, defensive wrapper around PHP's core DOM extension for scraping HTML
- * job pages. Uses DOMDocument/DOMXPath (bundled with PHP — no headless browser,
+ * job pages. Uses DOMDocument/DOMXPath (bundled with PHP - no headless browser,
  * no new composer dependency, consistent with the SimpleXML choice in
  * RssSourceScraper) so it runs on the plain VPS/Windows setup.
  *
@@ -59,7 +59,7 @@ final class Html
     }
 
     /**
-     * Cleaned text of the FIRST node matching any expression — block-level tags
+     * Cleaned text of the FIRST node matching any expression - block-level tags
      * become newlines so paragraphs/list items don't run together.
      */
     public function richText(string ...$xpaths): ?string
@@ -139,7 +139,7 @@ final class Html
     private function cleanBlockText(DOMNode $node): string
     {
         $html = $this->innerHtml($node);
-        // Drop <script>/<style> WITH their contents first — strip_tags removes
+        // Drop <script>/<style> WITH their contents first - strip_tags removes
         // only the tags, leaving inline ad/analytics code (e.g. adsbygoogle) as text.
         $html = preg_replace('#<(script|style|noscript)\b[^>]*>.*?</\1>#is', '', $html) ?? $html;
         $html = preg_replace('#<(/p|/li|/h[1-6]|br\s*/?|/div)\s*>#i', "$0\n", $html) ?? $html;
@@ -153,7 +153,7 @@ final class Html
     }
 
     /**
-     * The `content` attribute of the first matching `<meta>` — for Open Graph /
+     * The `content` attribute of the first matching `<meta>` - for Open Graph /
      * article metadata (e.g. `//meta[@property="og:description"]`).
      */
     public function attr(string $xpath, string $attribute): ?string
@@ -194,6 +194,138 @@ final class Html
         }
 
         return array_keys($links);
+    }
+
+    /**
+     * Like links(), but keeps each anchor's visible text: `[href => text]`. A
+     * listing that links straight to a PDF has no page to read a title from, so
+     * the link text is the job title.
+     *
+     * @return array<string, string>
+     */
+    public function anchors(string $xpath, ?string $base = null): array
+    {
+        $anchors = [];
+
+        foreach ($this->all($xpath) as $node) {
+            if (! $node instanceof \DOMElement || ! $node->hasAttribute('href')) {
+                continue;
+            }
+
+            $href = trim($node->getAttribute('href'));
+
+            if ($href === '' || str_starts_with($href, '#') || str_starts_with($href, 'javascript:')) {
+                continue;
+            }
+
+            $url = $this->resolve($href, $base);
+            $text = trim(preg_replace('/\s+/u', ' ', (string) $node->textContent) ?? '');
+
+            // The same job is often linked twice (title, then "Read more"): keep
+            // the longer, more descriptive text.
+            if (! isset($anchors[$url]) || mb_strlen($text) > mb_strlen($anchors[$url])) {
+                $anchors[$url] = $text;
+            }
+        }
+
+        return $anchors;
+    }
+
+    /**
+     * Read a repeated block ("card") off a listing page: one array per node
+     * matching $cardXpath, with each field read by an XPath RELATIVE to the card
+     * (`.//h4`, `.` for the card itself).
+     *
+     * How a field is read depends on its name: `link` and `document` give an
+     * absolute href, `flyer` an absolute image src, `description` sanitized
+     * HTML, `anchor` the node's id, anything else its text.
+     *
+     * @param  array<string, string>  $fields
+     * @return array<int, array<string, string>>
+     */
+    public function cards(string $cardXpath, array $fields, ?string $base = null): array
+    {
+        $cards = [];
+
+        foreach ($this->all($cardXpath) as $card) {
+            $row = [];
+
+            foreach ($fields as $name => $relative) {
+                $result = @$this->xpath->query((string) $relative, $card);
+                $node = $result !== false ? $result->item(0) : null;
+
+                if (! $node instanceof \DOMElement) {
+                    continue;
+                }
+
+                $value = match (true) {
+                    in_array($name, ['link', 'document'], true) => $node->hasAttribute('href') ? $this->resolve(trim($node->getAttribute('href')), $base) : '',
+                    $name === 'flyer' => $node->hasAttribute('src') ? $this->resolve(trim($node->getAttribute('src')), $base) : '',
+                    $name === 'description' => SafeHtml::fromNode($node),
+                    $name === 'anchor' => trim($node->getAttribute('id')),
+                    default => trim(preg_replace('/\s+/u', ' ', (string) $node->textContent) ?? ''),
+                };
+
+                if ($value !== '') {
+                    $row[$name] = $value;
+                }
+            }
+
+            if ($row !== []) {
+                $cards[] = $row;
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * An attribute of the first node matching `$relative` INSIDE any node
+     * matched by the container expressions, for which $accept returns true.
+     * Used to find a PDF link or a flyer picture within a posting's body.
+     *
+     * @param  array<int, string>  $containers
+     * @param  (callable(string): bool)|null  $accept
+     */
+    public function attrWithin(array $containers, string $relative, string $attribute, ?callable $accept = null): ?string
+    {
+        foreach ($containers as $container) {
+            foreach ($this->all($container) as $node) {
+                $result = @$this->xpath->query($relative, $node);
+
+                foreach ($result !== false ? $result : [] as $match) {
+                    if (! $match instanceof \DOMElement || ! $match->hasAttribute($attribute)) {
+                        continue;
+                    }
+
+                    $value = trim($match->getAttribute($attribute));
+
+                    if ($value !== '' && ($accept === null || $accept($value))) {
+                        return $value;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Delete every node matching the expression (labels, widgets) before reading. */
+    public function remove(string $xpath): void
+    {
+        foreach ($this->all($xpath) as $node) {
+            $node->parentNode?->removeChild($node);
+        }
+    }
+
+    /** Replace every node matching the expression with plain text. */
+    public function replaceWithText(string $xpath, string $text): void
+    {
+        foreach ($this->all($xpath) as $node) {
+            if ($node->ownerDocument !== null) {
+                $node->parentNode?->replaceChild($node->ownerDocument->createTextNode($text), $node);
+            }
+        }
     }
 
     /** Raw text of every `<script type="application/ld+json">` block. */

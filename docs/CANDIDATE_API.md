@@ -1,4 +1,4 @@
-# Candidate API — Stream B (Modules 3, 4, 5)
+# Candidate API - Stream B (Modules 3, 4, 5)
 
 Endpoints for the candidate experience: profile, CV builder + ATS PDF export,
 private document storage, saved jobs, the application tracker, and per-hub job
@@ -7,7 +7,7 @@ alerts. Every response uses the shared envelope and conventions in
 
 > **Owned tables (Stream B):** `candidate_profiles`, `cvs`, `cv_sections`,
 > `cv_templates`, `documents`, `saved_jobs`, `applications_tracker`, `job_alerts`.
-> A referenced job is polymorphic `(job_source, job_id)` — `job_source` is
+> A referenced job is polymorphic `(job_source, job_id)` - `job_source` is
 > `listing` (Stream A `job_listings`, aggregated) or `post` (Stream C `job_posts`,
 > direct employer posts). Referenced by value only, no cross-stream FK. `hub`
 > likewise references Stream A's fixed hubs by value.
@@ -25,7 +25,7 @@ alerts. Every response uses the shared envelope and conventions in
 Contact details (`name`, `email`, `phone`, `whatsapp`) are stored on
 `candidate_profiles` but are hidden from default serialization and are returned
 **only** by the owner's own `GET /api/candidate/profile`. They are **never**
-serialized in any public/anonymous response — including the CV preview, for any
+serialized in any public/anonymous response - including the CV preview, for any
 visibility. Releasing contact is Stream C's contact-unlock flow, not this API.
 
 CV visibility:
@@ -34,7 +34,7 @@ CV visibility:
 |-------------|-------------------|------------|---------------|
 | `visible`   | yes               | yes        | never (here)  |
 | `anonymous` | yes (ref handle)  | no         | never         |
-| `hidden`    | `404`             | —          | —             |
+| `hidden`    | `404`             | -          | -             |
 
 ## Profile (Module 3)
 
@@ -66,7 +66,7 @@ else → `{ items: [{ title, subtitle|company|institution, period|start/end, loc
 
 At most one CV per candidate is `is_primary`; setting one demotes the rest.
 
-## Documents — private disk (Module 3)
+## Documents - private disk (Module 3)
 
 | Method | Path | Notes |
 |---|---|---|

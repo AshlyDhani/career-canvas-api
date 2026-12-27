@@ -3,13 +3,15 @@
 namespace App\Domains\Aggregation\Scrapers;
 
 use App\Domains\Aggregation\Models\Source;
+use App\Domains\Aggregation\Support\ListingFreshness;
 use App\Domains\Aggregation\Support\NormalizedListing;
+use App\Support\SafeHtml;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Generic RSS/Atom scraper (SimpleXML — a core PHP extension, so no new composer
+ * Generic RSS/Atom scraper (SimpleXML - a core PHP extension, so no new composer
  * dependency and no headless browser; fits the VPS/Windows setup). Handles the
  * bulk of Zimbabwe job boards, which publish WordPress-style RSS feeds.
  *
@@ -18,6 +20,14 @@ use RuntimeException;
  *   - company_separator  split "Title <sep> Company" out of the item title (e.g. " at ", " – ")
  *   - location           fixed location label when the feed omits one
  *   - default_category   category to apply when the feed has no <category>
+ *   - feed_content       take the full advert from the feed's `content:encoded`
+ *                        (with `keep_feed_description`, the opened page then
+ *                        adds only what the feed lacks, e.g. the logo)
+ *   - deadline_from_text / skip_closed / max_age_days / require_date
+ *                        freshness rules, see ListingFreshness
+ *
+ * A WP Job Manager job feed (`?feed=job_feed`) names the employer, town and job
+ * type in its own `job_listing:` fields; those are read when present.
  */
 class RssSourceScraper implements SourceScraper
 {
@@ -39,12 +49,25 @@ class RssSourceScraper implements SourceScraper
             ->throw()
             ->body();
 
-        // Each feed item carries only a snippet; open the actual posting and pull
-        // the full job data (unless the source disables it via config.fetch_detail).
-        return array_map(
-            fn (NormalizedListing $listing) => $this->details->enrich($source, $listing),
-            $this->parse($body, (array) $source->config),
-        );
+        $config = (array) $source->config;
+        $listings = [];
+
+        foreach ($this->parse($body, $config) as $listing) {
+            // Already closed going by the feed alone: do not open the posting.
+            if (ListingFreshness::precheck($listing, $config) === null) {
+                continue;
+            }
+
+            // Each feed item carries only a snippet; open the actual posting and pull
+            // the full job data (unless the source disables it via config.fetch_detail).
+            $listing = ListingFreshness::check($this->details->enrich($source, $listing), $config);
+
+            if ($listing !== null) {
+                $listings[] = $listing;
+            }
+        }
+
+        return $listings;
     }
 
     /**
@@ -102,8 +125,21 @@ class RssSourceScraper implements SourceScraper
             [$title, $company] = array_map('trim', explode((string) $config['company_separator'], $title, 2));
         }
 
+        // WP Job Manager's job feed carries the employer, town and job type.
+        $board = $item->children('job_listing', true);
+        $company ??= trim((string) ($board->company ?? '')) ?: null;
+        $location = isset($config['location']) ? (string) $config['location'] : (trim((string) ($board->location ?? '')) ?: null);
+        $jobType = trim((string) ($board->job_type ?? '')) ?: null;
+
         $link = $this->link($item);
         $description = trim(strip_tags((string) ($item->description ?? $item->summary ?? '')));
+
+        // The full advert, when the feed carries it (`content:encoded`), keeps
+        // its headings and lists; the plain snippet is the fallback.
+        $full = trim((string) ($item->children('content', true)->encoded ?? ''));
+        if ($full !== '' && ! empty($config['feed_content'])) {
+            $description = SafeHtml::clean($full) ?: $description;
+        }
         $category = trim((string) ($item->category ?? '')) ?: ($config['default_category'] ?? null);
         $pubDate = $this->date((string) ($item->pubDate ?? $item->published ?? $item->updated ?? ''));
         $externalId = trim((string) ($item->guid ?? $item->id ?? $link ?? ''));
@@ -111,12 +147,12 @@ class RssSourceScraper implements SourceScraper
         return new NormalizedListing(
             title: $title,
             company: $company !== null ? trim((string) $company) : null,
-            location: isset($config['location']) ? (string) $config['location'] : null,
+            location: $location,
             url: $link,
             applyUrl: $link,
             description: $description !== '' ? $description : null,
             category: $category !== null ? (string) $category : null,
-            employmentType: null,
+            employmentType: $jobType,
             salaryDisplay: null,
             publishedAt: $pubDate,
             deadlineAt: $deadline,

@@ -5,16 +5,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Monetization (Module 10). Contact-access purchases.
+ * Stream D - Monetization (Module 10). Contact-access purchases.
  *
  * The MONETISATION half of Stream C's consent flow. Two independent gates must
  * both be open before an employer sees a candidate's contact details:
- *   1. CONSENT  — the candidate accepted the employer's contact_unlock_request
+ *   1. CONSENT  - the candidate accepted the employer's contact_unlock_request
  *                 (Stream C, `contact_unlock_requests.status = accepted`).
- *   2. PAYMENT  — the employer bought access (this table, `status = active`).
+ *   2. PAYMENT  - the employer bought access (this table, `status = active`).
  *
  * This stream owns only gate 2. `contact_unlock_request_id` references the
- * Stream C row BY VALUE (no FK — we never alter their table, §3); consent is
+ * Stream C row BY VALUE (no FK - we never alter their table, §3); consent is
  * verified at request time by reading their model. FKs here point only at
  * `users` and this stream's own `payments`.
  */

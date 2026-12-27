@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Sent to a candidate when an employer requests to unlock their contact
- * details. The candidate must explicitly accept before anything is revealed —
+ * details. The candidate must explicitly accept before anything is revealed -
  * this notification is the "candidate notified" half of the consent contract.
  */
 class ContactUnlockRequested extends Notification
@@ -32,6 +32,6 @@ class ContactUnlockRequested extends Notification
             ->subject('An employer wants to contact you')
             ->line("{$company} has requested access to your contact details on Zimbabwe Jobs.")
             ->line('Your details stay private until you accept.')
-            ->line('Message: '.($this->unlockRequest->message ?: '—'));
+            ->line('Message: '.($this->unlockRequest->message ?: '-'));
     }
 }

@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream C — Employer. Per-job screening questions answered at application time.
+ * Stream C - Employer. Per-job screening questions answered at application time.
  */
 return new class extends Migration
 {

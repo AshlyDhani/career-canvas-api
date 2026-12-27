@@ -3,7 +3,7 @@
 namespace App\Domains\Jobs\Enums;
 
 /**
- * Experience levels — mirrors the frontend `level` filter (src/routes/jobs.tsx).
+ * Experience levels - mirrors the frontend `level` filter (src/routes/jobs.tsx).
  */
 enum ExperienceLevel: string
 {

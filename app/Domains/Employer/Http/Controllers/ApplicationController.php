@@ -11,7 +11,7 @@ use App\Domains\Employer\Http\Resources\ApplicationResource;
 use App\Domains\Employer\Models\Application;
 use App\Domains\Employer\Models\ContactUnlockRequest;
 use App\Domains\Employer\Models\JobPost;
-use App\Domains\Employer\Notifications\ApplicationStatusUpdated;
+use App\Domains\Employer\Services\Recruitment;
 use App\Domains\Shared\Http\Controllers\Controller;
 use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Collection;
@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Stream C — applications. Employer inbox (New→Reviewed→Shortlisted→Rejected→
+ * Stream C - applications. Employer inbox (New→Reviewed→Shortlisted→Rejected→
  * Hired) plus the candidate-facing apply/list actions against direct posts.
  *
  * Applicant contact is masked in every inbox response unless an accepted
@@ -30,7 +30,7 @@ class ApplicationController extends Controller
 {
     use InteractsWithEmployer;
 
-    /** GET /api/employer/applications — inbox across the employer's posts. */
+    /** GET /api/employer/applications - inbox across the employer's posts. */
     public function index(Request $request): JsonResponse
     {
         $profile = $this->employerProfile($request);
@@ -74,10 +74,8 @@ class ApplicationController extends Controller
         $profile = $this->employerProfile($request);
         $this->assertOwned($application->jobPost->employer_profile_id, $profile);
 
-        $application->update(['status' => $request->validated()['status']]);
-
-        // Notify the candidate their application moved (consent-free — no contact shared).
-        $application->candidate->notify(new ApplicationStatusUpdated($application));
+        // Moves the application and tells the applicant (no contact is shared).
+        app(Recruitment::class)->move($application, ApplicationStatus::from($request->validated()['status']), notify: true);
 
         $application->load('candidate');
         $this->flagUnlockedContacts(new Collection([$application]), $profile->id);
@@ -86,7 +84,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * POST /api/job-posts/{jobPost}/apply — a candidate applies to a live post.
+     * POST /api/job-posts/{jobPost}/apply - a candidate applies to a live post.
      */
     public function apply(ApplyToJobRequest $request, JobPost $jobPost): JsonResponse
     {
@@ -119,7 +117,7 @@ class ApplicationController extends Controller
         return ApiResponse::success(new ApplicationResource($application), status: 201);
     }
 
-    /** GET /api/candidate/job-post-applications — the candidate's own applications. */
+    /** GET /api/candidate/job-post-applications - the candidate's own applications. */
     public function myApplications(Request $request): JsonResponse
     {
         $query = Application::where('candidate_user_id', $request->user()->id)

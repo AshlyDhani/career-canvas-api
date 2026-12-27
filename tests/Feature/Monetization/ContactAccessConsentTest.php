@@ -9,7 +9,7 @@ require_once __DIR__.'/StreamDHelpers.php';
 
 /*
 | Contact-access purchases are the PAID half of Stream C's consent gate. Paying
-| never bypasses consent — the candidate must have accepted the unlock first.
+| never bypasses consent - the candidate must have accepted the unlock first.
 */
 
 it('refuses a contact-access purchase without the candidate\'s consent', function () {

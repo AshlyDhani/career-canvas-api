@@ -57,7 +57,7 @@ class ApplicationTrackerController extends Controller
     }
 
     /**
-     * PUT /api/candidate/applications/{application} — move stage / edit.
+     * PUT /api/candidate/applications/{application} - move stage / edit.
      */
     public function update(UpdateApplicationRequest $request, ApplicationTracker $application): JsonResponse
     {

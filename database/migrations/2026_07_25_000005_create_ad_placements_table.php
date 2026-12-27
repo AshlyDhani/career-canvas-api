@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Monetization (Module 10). Banner / AdSense slot configuration.
+ * Stream D - Monetization (Module 10). Banner / AdSense slot configuration.
  *
  * Admin-managed ad inventory. A `slot` is a named position the frontend renders
  * (e.g. home_top, jobs_sidebar, article_inline). Each row is either an AdSense

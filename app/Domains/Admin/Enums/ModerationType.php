@@ -2,7 +2,7 @@
 
 namespace App\Domains\Admin\Enums;
 
-/** Stream D — what a moderation-queue item is about (Module 12). */
+/** Stream D - what a moderation-queue item is about (Module 12). */
 enum ModerationType: string
 {
     case EmployerVerification = 'employer_verification';

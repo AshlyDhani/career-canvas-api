@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Metadata for a file stored on the private disk (Module 3). The `path`/`disk`
- * are internal and must never be exposed to clients — downloads are streamed
+ * are internal and must never be exposed to clients - downloads are streamed
  * through an owner-authorised controller action instead.
  */
 class Document extends Model
@@ -31,7 +31,7 @@ class Document extends Model
     ];
 
     /**
-     * Storage internals are hidden from serialization — clients get a download
+     * Storage internals are hidden from serialization - clients get a download
      * URL, never the raw disk path.
      *
      * @var list<string>

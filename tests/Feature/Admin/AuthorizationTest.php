@@ -22,7 +22,7 @@ it('keeps employer-only endpoints off-limits to candidates', function () {
 it('lets an admin reach employer-scoped endpoints (admins pass every role check)', function () {
     streamDAdmin();
 
-    // Admin has no employer profile, so the guard passes but resolution 404s —
+    // Admin has no employer profile, so the guard passes but resolution 404s -
     // the point is the 403 gate does NOT fire for an admin.
     $this->getJson('/api/employer/credits')->assertOk()->assertJsonPath('data.balance', 0);
 });

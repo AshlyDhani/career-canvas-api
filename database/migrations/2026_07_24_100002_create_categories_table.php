@@ -5,11 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A — Jobs core (docs/BACKEND_PLAN.md §5).
+ * Stream A - Jobs core (docs/BACKEND_PLAN.md §5).
  *
  * The job-category taxonomy shared by the homepage tiles, the /categories page,
  * and the /jobs filters on the frontend (mirrors `JobCategory` in
- * src/lib/site-data.ts). Global — not hub-specific.
+ * src/lib/site-data.ts). Global - not hub-specific.
  */
 return new class extends Migration
 {

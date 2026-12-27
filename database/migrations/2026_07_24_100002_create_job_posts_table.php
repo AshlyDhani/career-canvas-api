@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream C — Employer. Direct employer job posts (distinct from Stream A's
+ * Stream C - Employer. Direct employer job posts (distinct from Stream A's
  * aggregated `jobs`). Lifecycle: draft → pending → live → closed/expired,
  * with admin approval and featured upgrade (BACKEND_PLAN §5).
  */

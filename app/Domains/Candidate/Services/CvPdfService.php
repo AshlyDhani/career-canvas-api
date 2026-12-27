@@ -4,6 +4,7 @@ namespace App\Domains\Candidate\Services;
 
 use App\Domains\Candidate\Models\CandidateProfile;
 use App\Domains\Candidate\Models\Cv;
+use App\Domains\Candidate\Support\CvWatermark;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfInstance;
 
@@ -34,7 +35,7 @@ class CvPdfService
      */
     public function render(Cv $cv): PdfInstance
     {
-        $cv->loadMissing(['template', 'sections']);
+        $cv->loadMissing(['template', 'sections', 'user']);
 
         $profile = CandidateProfile::query()
             ->where('user_id', $cv->user_id)
@@ -46,6 +47,8 @@ class CvPdfService
             'cv' => $cv,
             'profile' => $profile,
             'sections' => $cv->sections,
+            // Free CVs carry the site's line at the foot of every page.
+            'watermark' => CvWatermark::appliesTo($cv->user) ? CvWatermark::text() : null,
             // The PDF is owner-only, so it always shows full identity + contact.
             'identity' => [
                 'name' => $profile?->contact_name ?: 'Candidate',

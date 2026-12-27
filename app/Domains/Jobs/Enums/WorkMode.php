@@ -3,7 +3,7 @@
 namespace App\Domains\Jobs\Enums;
 
 /**
- * Work modes — mirrors the frontend `Work mode` filter (src/routes/jobs.tsx).
+ * Work modes - mirrors the frontend `Work mode` filter (src/routes/jobs.tsx).
  */
 enum WorkMode: string
 {

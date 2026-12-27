@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Full job post — for the OWNING employer's dashboard (includes lifecycle
+ * Full job post - for the OWNING employer's dashboard (includes lifecycle
  * fields the public never sees). Public/embed consumers get PublicJobPostResource.
  *
  * @mixin JobPost
@@ -31,6 +31,9 @@ class JobPostResource extends JsonResource
             'hub' => $this->hub,
             'salary' => $this->salaryBlock(),
             'apply_url' => $this->apply_url,
+            'country' => $this->country,
+            'flyer_url' => $this->flyer_url,
+            'boost' => $this->activeBoost(),
             'status' => $this->status->value,
             'is_featured' => $this->is_featured,
             'is_expired' => $this->isExpired(),
@@ -51,6 +54,23 @@ class JobPostResource extends JsonResource
      *
      * @return array<string, mixed>|null
      */
+    /** The running paid boost, if any (so the dashboard can show it and hide the Boost button). */
+    protected function activeBoost(): ?array
+    {
+        $placement = \App\Domains\Monetization\Models\FeaturedPlacement::query()
+            ->where('placeable_type', 'job_post')
+            ->where('placeable_id', $this->id)
+            ->where('status', 'active')
+            ->where('ends_at', '>', now())
+            ->latest('ends_at')
+            ->first();
+
+        return $placement === null ? null : [
+            'tier' => $placement->placement_type,
+            'ends_at' => $placement->ends_at?->toISOString(),
+        ];
+    }
+
     protected function salaryBlock(): ?array
     {
         if ($this->salary_min === null && $this->salary_max === null) {

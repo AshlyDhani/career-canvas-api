@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — an item in the moderation queue (Module 12). Bound to the
+ * Stream D - an item in the moderation queue (Module 12). Bound to the
  * `moderation_queue` table. The subject (an employer profile, job post, job
  * report, …) is referenced by value; resolving mutates that subject through its
  * owner's model, never this table's schema.

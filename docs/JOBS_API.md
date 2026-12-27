@@ -1,4 +1,4 @@
-# Jobs API — Stream A (Jobs core)
+# Jobs API - Stream A (Jobs core)
 
 Public, read-only endpoints for hubs, listings, and the filter facets. Every
 response uses the shared envelope in [docs/API.md](API.md). All routes are
@@ -7,7 +7,7 @@ declared in `routes/jobs.php` and answer under the `/api` prefix.
 > **Table naming:** the business listing model `Job` is bound to the
 > **`job_listings`** table, not `jobs`. Laravel's Foundation already owns a
 > `jobs` table for the database queue driver, and streams never collide on
-> tables (BACKEND_PLAN §3). The public API is unaffected — it's still `/api/jobs`.
+> tables (BACKEND_PLAN §3). The public API is unaffected - it's still `/api/jobs`.
 
 ## Endpoints
 
@@ -19,7 +19,7 @@ declared in `routes/jobs.php` and answer under the `/api` prefix.
 | `GET` | `/api/hubs` | The three hubs with live job counts |
 | `GET` | `/api/hubs/{hub}` | A single hub (`zimbabwe` \| `cruise-ship` \| `remote`) |
 | `GET` | `/api/hubs/{hub}/jobs` | Hub-scoped listing (same query params as `/api/jobs`) |
-| `GET` | `/api/categories` | Categories with live counts (filter dropdown) |
+| `GET` | `/api/categories` | The fixed categories (`CategoryTaxonomy`) with live counts (filter dropdown) |
 | `GET` | `/api/locations` | Locations that have live listings (filter dropdown) |
 | `GET` | `/api/companies` | Companies that have live listings (filter dropdown) |
 | `GET` | `/api/companies/{company}` | A company plus its live listings (paginated) |
@@ -29,7 +29,7 @@ declared in `routes/jobs.php` and answer under the `/api` prefix.
 | Param | Type | Notes |
 |---|---|---|
 | `q` | string | Full-text search. Postgres `tsvector` (title, company, category, tags, location, description); LIKE fallback on SQLite. |
-| `category` | string \| string[] | By slug or name. The pseudo-value `Remote` matches `is_remote = true`. |
+| `category` | string \| string[] | By slug or name; old slugs and labels (`ict-technology`, `Finance`) resolve to the fixed category that absorbed them. The pseudo-value `Remote` matches `is_remote = true`. |
 | `location` | string \| string[] | By city slug or name. |
 | `company` | string \| string[] | By slug or name. |
 | `type` | string \| string[] | Employment type: `Full-time`, `Contract`, `Part-time`, `Internship`. |
@@ -66,7 +66,7 @@ or a single value (`?category=a`). Unknown `sort`/`date` values and an out-of-ra
 
 ## Demo data
 
-`JobSeeder` (not wired into the shared `DatabaseSeeder`, which Session 0 owns —
+`JobSeeder` (not wired into the shared `DatabaseSeeder`, which Session 0 owns -
 run it directly) loads the Zimbabwe listings that mirror `featuredZimJobs`, plus
 cruise-ship and remote-hub samples:
 

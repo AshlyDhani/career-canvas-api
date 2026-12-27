@@ -11,7 +11,7 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
 /**
  * QUEUED per-source scraper (docs/BACKEND_PLAN.md §5, docs/AGGREGATION.md).
  * Dispatched by the `aggregation:run` scheduler command onto the `scrapers`
- * queue, which persistent Supervisor/Horizon workers drain (§7 — VPS committed,
+ * queue, which persistent Supervisor/Horizon workers drain (§7 - VPS committed,
  * no cron-only fallback).
  *
  * Thin wrapper: all logic lives in SourceIngestor so it stays unit-testable

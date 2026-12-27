@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     /**
-     * POST /api/auth/register — create an account and return a token.
+     * POST /api/auth/register - create an account and return a token.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
@@ -45,7 +45,7 @@ class AuthController extends Controller
     }
 
     /**
-     * POST /api/auth/login — verify credentials and return a token.
+     * POST /api/auth/login - verify credentials and return a token.
      */
     public function login(LoginRequest $request): JsonResponse
     {
@@ -54,7 +54,7 @@ class AuthController extends Controller
         $user = User::where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            // Generic message — never reveal which of email/password was wrong.
+            // Generic message - never reveal which of email/password was wrong.
             throw ValidationException::withMessages([
                 'email' => [__('auth.failed')],
             ]);
@@ -70,7 +70,7 @@ class AuthController extends Controller
     }
 
     /**
-     * GET /api/me — the authenticated user (auth:sanctum).
+     * GET /api/me - the authenticated user (auth:sanctum).
      */
     public function me(Request $request): JsonResponse
     {
@@ -80,7 +80,7 @@ class AuthController extends Controller
     }
 
     /**
-     * POST /api/auth/logout — revoke the token used for this request.
+     * POST /api/auth/logout - revoke the token used for this request.
      */
     public function logout(Request $request): JsonResponse
     {

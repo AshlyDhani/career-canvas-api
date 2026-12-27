@@ -18,7 +18,7 @@ use Illuminate\Http\JsonResponse;
 class JobController extends Controller
 {
     /**
-     * GET /api/jobs — global list with filters, full-text search, sort, and
+     * GET /api/jobs - global list with filters, full-text search, sort, and
      * (on an empty result) "no results" suggestions.
      */
     public function index(JobIndexRequest $request, ListJobs $listJobs): JsonResponse
@@ -27,15 +27,15 @@ class JobController extends Controller
     }
 
     /**
-     * GET /api/jobs/{slug} — a single published listing with full detail.
+     * GET /api/jobs/{slug} - a single published listing with full detail.
      */
     public function show(string $slug): JsonResponse
     {
         $job = Job::query()
-            ->published()
+            ->viewable()
             ->with([
                 'hub', 'company', 'category', 'location', 'tags', 'eligibilityLabels',
-                // Syndicated employer posts only — carries the screening
+                // Syndicated employer posts only - carries the screening
                 // questions the in-platform application form has to render.
                 'jobPost.screeningQuestions',
             ])
@@ -46,12 +46,12 @@ class JobController extends Controller
     }
 
     /**
-     * GET /api/jobs/{slug}/related — similar published listings, preferring the
+     * GET /api/jobs/{slug}/related - similar published listings, preferring the
      * same category, then the same hub. Excludes the job itself.
      */
     public function related(string $slug): JsonResponse
     {
-        $job = Job::query()->published()->where('slug', $slug)->firstOrFail();
+        $job = Job::query()->viewable()->where('slug', $slug)->firstOrFail();
 
         $related = Job::query()
             ->published()

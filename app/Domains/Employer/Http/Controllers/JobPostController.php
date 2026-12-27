@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Stream C — direct employer job posts (draft → pending → live → closed/expired).
+ * Stream C - direct employer job posts (draft → pending → live → closed/expired).
  * Admin approval transitions (approve/reject) are guarded by the admin role in
  * routes/employer.php.
  */
@@ -26,7 +26,7 @@ class JobPostController extends Controller
     /** Default lifetime of an approved post before it auto-expires. */
     private const LIVE_DAYS = 30;
 
-    /** GET /api/employer/job-posts — the employer's own posts. */
+    /** GET /api/employer/job-posts - the employer's own posts. */
     public function index(Request $request): JsonResponse
     {
         $profile = $this->employerProfile($request);
@@ -45,7 +45,7 @@ class JobPostController extends Controller
         return ApiResponse::paginated($posts, JobPostResource::collection($posts));
     }
 
-    /** POST /api/employer/job-posts — create a draft. */
+    /** POST /api/employer/job-posts - create a draft. */
     public function store(StoreJobPostRequest $request): JsonResponse
     {
         $profile = $this->employerProfile($request);
@@ -81,7 +81,7 @@ class JobPostController extends Controller
         return ApiResponse::success(new JobPostResource($jobPost));
     }
 
-    /** DELETE /api/employer/job-posts/{jobPost} — soft delete. */
+    /** DELETE /api/employer/job-posts/{jobPost} - soft delete. */
     public function destroy(Request $request, JobPost $jobPost): JsonResponse
     {
         $this->authorizeOwner($request, $jobPost);
@@ -90,7 +90,7 @@ class JobPostController extends Controller
         return ApiResponse::success(['message' => 'Job post deleted.']);
     }
 
-    /** POST /api/employer/job-posts/{jobPost}/submit — draft → pending. */
+    /** POST /api/employer/job-posts/{jobPost}/submit - draft → pending. */
     public function submit(Request $request, JobPost $jobPost): JsonResponse
     {
         $this->authorizeOwner($request, $jobPost);
@@ -100,7 +100,7 @@ class JobPostController extends Controller
         return ApiResponse::success(new JobPostResource($jobPost));
     }
 
-    /** POST /api/employer/job-posts/{jobPost}/close — any → closed. */
+    /** POST /api/employer/job-posts/{jobPost}/close - any → closed. */
     public function close(Request $request, JobPost $jobPost): JsonResponse
     {
         $this->authorizeOwner($request, $jobPost);
@@ -111,7 +111,7 @@ class JobPostController extends Controller
     }
 
     /**
-     * POST /api/employer/job-posts/{jobPost}/renew — extend an approved post's
+     * POST /api/employer/job-posts/{jobPost}/renew - extend an approved post's
      * window and set it live again; unapproved posts go back to pending.
      */
     public function renew(Request $request, JobPost $jobPost): JsonResponse
@@ -130,7 +130,7 @@ class JobPostController extends Controller
     }
 
     /**
-     * POST /api/employer/job-posts/{jobPost}/approve — ADMIN only (see route
+     * POST /api/employer/job-posts/{jobPost}/approve - ADMIN only (see route
      * middleware). pending → live; stamps approval + publish + expiry.
      */
     public function approve(JobPost $jobPost): JsonResponse
@@ -145,7 +145,7 @@ class JobPostController extends Controller
         return ApiResponse::success(new JobPostResource($jobPost));
     }
 
-    /** POST /api/employer/job-posts/{jobPost}/reject — ADMIN only. pending → draft. */
+    /** POST /api/employer/job-posts/{jobPost}/reject - ADMIN only. pending → draft. */
     public function reject(JobPost $jobPost): JsonResponse
     {
         $jobPost->update([

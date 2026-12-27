@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      * role, so every stream has a login to develop against. Domain seeders
      * (jobs, articles, …) are added by their own streams and called from here.
      *
-     * The shared password comes from SEED_PASSWORD in .env (never hardcoded —
+     * The shared password comes from SEED_PASSWORD in .env (never hardcoded -
      * this repo is public). Falls back to "password" if the env var is unset.
      */
     public function run(): void
@@ -38,7 +38,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        // Demo accounts — one per remaining role, same @semitaprint.co.zw domain.
+        // Demo accounts - one per remaining role, same @semitaprint.co.zw domain.
         User::factory()->create([
             'name' => 'Demo Candidate',
             'email' => 'candidate@semitaprint.co.zw',
@@ -56,7 +56,7 @@ class DatabaseSeeder extends Seeder
         // Streams append their own seeders here, e.g.:
         // $this->call([JobSeeder::class, ArticleSeeder::class]);
 
-        // Stream E — SEO & content: launch blog categories + articles.
+        // Stream E - SEO & content: launch blog categories + articles.
         $this->call(SeoContentSeeder::class);
     }
 }

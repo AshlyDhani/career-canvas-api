@@ -5,7 +5,7 @@ use App\Domains\Seo\Services\EloquentJobDataSource;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stream E — E-FU-1 + A-FU-1 (docs/BACKEND_PLAN.md §9). Proves the PRODUCTION
+ * Stream E - E-FU-1 + A-FU-1 (docs/BACKEND_PLAN.md §9). Proves the PRODUCTION
  * reader projects Stream A's FK-normalised schema correctly:
  *   - hub via `hub_id` → `hubs.slug` (A has no flat `hub` column);
  *   - company via `company_id` → `companies`;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *     `keywords` (← tags).
  *
  * Rows are inserted through the query builder, never A's Eloquent models, so
- * Stream E stays read-only against A's tables (§3). No bindJobs() here — these
+ * Stream E stays read-only against A's tables (§3). No bindJobs() here - these
  * exercise the real container-bound EloquentJobDataSource end to end.
  */
 function seedFullListing(array $jobOverrides = []): int
@@ -23,7 +23,8 @@ function seedFullListing(array $jobOverrides = []): int
     $companyId = DB::table('companies')->insertGetId([
         'slug' => 'paynow', 'name' => 'PayNow', 'website' => 'https://paynow.co.zw',
     ]);
-    $categoryId = DB::table('categories')->insertGetId(['slug' => 'engineering', 'name' => 'Engineering']);
+    // A fixed category: seeded by the taxonomy migration, never inserted ad hoc.
+    $categoryId = DB::table('categories')->where('slug', 'engineering')->value('id');
     $locationId = DB::table('locations')->insertGetId([
         'slug' => 'harare', 'name' => 'Harare', 'province' => 'Harare Province', 'country' => 'Zimbabwe',
     ]);
@@ -110,8 +111,29 @@ it('drops a listing from live reads once its deadline has passed', function () {
 
     $source = app(JobDataSource::class);
 
-    // find() still resolves it (so its page can render noindex) ...
-    expect($source->find('expired-role'))->not->toBeNull();
-    // ... but it is excluded from live hub/sitemap reads.
+    // find() still resolves it: its page stays up for the retention window ...
+    expect($source->find('expired-role'))->not->toBeNull()
+        ->and($source->find('expired-role')->isIndexable())->toBeTrue();
+    // ... but it is no longer an open job ...
     expect($source->forHub('zimbabwe'))->toBe([]);
+    // ... it is a closed one, still listed for the sitemap.
+    expect(array_map(fn ($j) => $j->slug, $source->closedForHub('zimbabwe')))->toBe(['expired-role']);
+});
+
+it('stops listing a closed job once its retention window is over', function () {
+    seedFullListing(['slug' => 'long-gone', 'status' => 'expired', 'deadline_at' => now()->subDays(120)]);
+
+    $source = app(JobDataSource::class);
+
+    expect($source->closedForHub('zimbabwe'))->toBe([])
+        ->and($source->find('long-gone')->isIndexable())->toBeFalse();
+});
+
+it('treats a withdrawn listing as gone, not as a closed job', function () {
+    seedFullListing(['slug' => 'pulled', 'status' => 'closed']);
+
+    $source = app(JobDataSource::class);
+
+    expect($source->closedForHub('zimbabwe'))->toBe([])
+        ->and($source->find('pulled')->isIndexable())->toBeFalse();
 });

@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
  * Central builder for the platform's JSON envelope.
  *
  * Every controller in every stream returns through here so the shape stays
- * identical across domains. The contract is documented in docs/API.md — change
+ * identical across domains. The contract is documented in docs/API.md - change
  * this class and that doc together.
  */
 final class ApiResponse

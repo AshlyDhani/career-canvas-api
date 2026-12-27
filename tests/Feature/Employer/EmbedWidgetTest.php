@@ -20,7 +20,7 @@ it('serves only live posts from the public embed endpoint (DoD)', function () {
     JobPost::factory()->create(['employer_profile_id' => $employer->id, 'title' => 'Draft Role']);      // draft
     JobPost::factory()->pending()->create(['employer_profile_id' => $employer->id]);                     // pending
     JobPost::factory()->expired()->create(['employer_profile_id' => $employer->id]);                     // expired
-    JobPost::factory()->live()->create(); // another employer's live post — must not appear
+    JobPost::factory()->live()->create(); // another employer's live post - must not appear
 
     $this->getJson("/api/embed/employers/{$employer->embed_token}/jobs")
         ->assertOk()
@@ -50,7 +50,7 @@ it('exposes no PII or internal fields in the embed payload', function () {
         ->and($body)->not->toContain('contact_phone')
         ->and($body)->not->toContain('applications_count');
 
-    // Job entries carry public fields only — no lifecycle timestamps.
+    // Job entries carry public fields only - no lifecycle timestamps.
     $this->getJson("/api/embed/employers/{$employer->embed_token}/jobs")
         ->assertJsonMissingPath('data.0.approved_at')
         ->assertJsonMissingPath('data.0.status');
@@ -59,7 +59,7 @@ it('exposes no PII or internal fields in the embed payload', function () {
 it('sends wildcard CORS to ANY origin on the actual embed request (simple GET)', function () {
     $employer = embedEmployer();
 
-    // A plain cross-origin GET (what embed.js does) — no preflight, wildcard ACAO.
+    // A plain cross-origin GET (what embed.js does) - no preflight, wildcard ACAO.
     $response = $this->getJson("/api/embed/employers/{$employer->embed_token}/jobs", [
         'Origin' => 'https://some-random-employer-site.com',
     ]);

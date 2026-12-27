@@ -5,7 +5,7 @@ namespace App\Domains\Admin\Services;
 use App\Domains\Admin\Models\AnalyticsEvent;
 
 /**
- * Stream D — appends product-analytics events (Module 13). A thin, dependency-free
+ * Stream D - appends product-analytics events (Module 13). A thin, dependency-free
  * writer so any stream's flow (or the public tracking endpoint) can log an event
  * stamped with its hub for later per-hub segmentation.
  */

@@ -9,4 +9,5 @@ enum RawListingStatus: string
     case Promoted = 'promoted';     // written into job_listings
     case Duplicate = 'duplicate';   // fingerprint already promoted this run
     case Ignored = 'ignored';       // filtered out (missing required fields, etc.)
+    case Purged = 'purged';         // its listing was deleted after the retention window
 }

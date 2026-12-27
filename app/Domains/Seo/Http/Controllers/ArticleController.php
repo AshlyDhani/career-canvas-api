@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 class ArticleController extends Controller
 {
     /**
-     * GET /api/seo/articles — paginated list, filterable by category & hub.
+     * GET /api/seo/articles - paginated list, filterable by category & hub.
      */
     public function index(Request $request): JsonResponse
     {
@@ -47,7 +47,7 @@ class ArticleController extends Controller
     }
 
     /**
-     * GET /api/seo/articles/{slug} — full article + SEO payload.
+     * GET /api/seo/articles/{slug} - full article + SEO payload.
      */
     public function show(string $slug): JsonResponse
     {
@@ -63,7 +63,7 @@ class ArticleController extends Controller
     }
 
     /**
-     * GET /api/seo/article-categories — categories with live article counts.
+     * GET /api/seo/article-categories - categories with live article counts.
      */
     public function categories(): JsonResponse
     {

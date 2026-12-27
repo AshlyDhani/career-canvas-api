@@ -4,6 +4,7 @@ namespace App\Domains\Jobs\Http\Resources;
 
 use App\Domains\Jobs\Enums\HubSlug;
 use App\Domains\Jobs\Models\Job;
+use App\Domains\Jobs\Support\PublicSector;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,7 +37,8 @@ class JobResource extends JsonResource
                 'slug' => $this->company->slug,
                 'name' => $this->company->name,
                 'logo' => $this->company->logo,
-                'logo_url' => $this->company->logo_url,
+                // A public sector employer with no logo of its own gets the coat of arms.
+                'logo_url' => PublicSector::logoUrlFor($this->company) ?? $this->company->logo_url,
                 'logo_bg' => $this->company->logo_bg,
                 'logo_fg' => $this->company->logo_fg,
                 'logo_bordered' => (bool) $this->company->logo_bordered,
@@ -79,7 +81,8 @@ class JobResource extends JsonResource
                 'url' => $this->source_url,
             ],
             'apply_url' => $this->apply_url,
-            'flyer_url' => $this->flyer_url,
+            // Our own copy of a source's flyer or PDF notice is stored as a site path.
+            'flyer_url' => is_string($this->flyer_url) && str_starts_with($this->flyer_url, '/') ? url($this->flyer_url) : $this->flyer_url,
 
             /*
              * How the client should handle "Apply Now". `method` decides which
@@ -115,9 +118,10 @@ class JobResource extends JsonResource
             'is_featured' => (bool) $this->is_featured,
             'published_at' => $this->published_at?->toISOString(),
             'deadline_at' => $this->deadline_at?->toISOString(),
+            'is_closed' => $this->isClosed(),
             'posted' => $this->published_at?->diffForHumans(['short' => true]),
 
-            // Hub-specific blocks — only where they apply.
+            // Hub-specific blocks - only where they apply.
             'cruise' => $this->when(
                 $this->relationLoaded('hub') && $this->hub?->slug === HubSlug::CruiseShip->value,
                 fn () => [

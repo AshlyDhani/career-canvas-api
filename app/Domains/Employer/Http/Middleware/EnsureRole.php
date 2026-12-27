@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  * shared middleware registration. Admins pass every role check.
  *
  * Returns the shared FORBIDDEN envelope directly rather than throwing an
- * AuthorizationException — Laravel's prepareException would otherwise rewrap
+ * AuthorizationException - Laravel's prepareException would otherwise rewrap
  * that as a generic HTTP_ERROR before the shared handler can label it.
  *
  * Usage: ->middleware(['auth:sanctum', EnsureRole::class.':employer'])

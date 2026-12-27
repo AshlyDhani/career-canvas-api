@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 /**
  * Expires aggregated listings past their deadline (docs/AGGREGATION.md).
- * Scheduled hourly. Only touches listings A2 promoted — see ListingExpiry.
+ * Scheduled hourly. Only touches listings A2 promoted - see ListingExpiry.
  */
 class ExpireListings extends Command
 {

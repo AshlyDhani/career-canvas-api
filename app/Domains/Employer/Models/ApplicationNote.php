@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream C — a private note on an application. Never surfaced to the candidate.
+ * Stream C - a private note on an application. Never surfaced to the candidate.
  */
 class ApplicationNote extends Model
 {

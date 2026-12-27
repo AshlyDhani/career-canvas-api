@@ -22,7 +22,7 @@ class CandidateProfileFactory extends Factory
         return [
             'user_id' => User::factory()->candidate(),
             'headline' => fake()->jobTitle(),
-            'category' => fake()->randomElement(['Technology', 'Finance', 'Engineering', 'Healthcare']),
+            'category' => fake()->randomElement(['Technology', 'Accounting & Finance', 'Engineering', 'Healthcare & Medical']),
             'level' => fake()->randomElement(['Entry', 'Mid', 'Senior', 'Executive']),
             'location' => fake()->randomElement(['Harare', 'Bulawayo', 'Mutare', 'Remote']),
             'years_experience' => fake()->numberBetween(0, 20),

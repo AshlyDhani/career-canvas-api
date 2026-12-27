@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream D — a manually-confirmed payment (Module 10). The unit the whole
+ * Stream D - a manually-confirmed payment (Module 10). The unit the whole
  * monetisation layer turns on: a payer submits it as `pending`, an admin flips
  * it to `confirmed`, and confirmation fulfils the purchase (see PaymentFulfillment).
  */

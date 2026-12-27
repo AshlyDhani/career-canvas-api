@@ -13,14 +13,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — the payer's side of the manual payment workflow (Module 10). A user
+ * Stream D - the payer's side of the manual payment workflow (Module 10). A user
  * submits a payment as `pending`; an admin confirms it elsewhere
  * (Admin\PaymentController) which fulfils the purchase. Status is never
  * client-settable.
  */
 class PaymentController extends Controller
 {
-    /** GET /api/payments — the authenticated user's own payments. */
+    /** GET /api/payments - the authenticated user's own payments. */
     public function index(Request $request): JsonResponse
     {
         $payments = Payment::where('user_id', $request->user()->id)
@@ -30,7 +30,7 @@ class PaymentController extends Controller
         return ApiResponse::paginated($payments, PaymentResource::collection($payments));
     }
 
-    /** POST /api/payments — submit a manual payment for confirmation. */
+    /** POST /api/payments - submit a manual payment for confirmation. */
     public function store(StorePaymentRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -51,7 +51,7 @@ class PaymentController extends Controller
         return ApiResponse::success(new PaymentResource($payment), status: 201);
     }
 
-    /** GET /api/payments/{payment} — show one of the user's own payments. */
+    /** GET /api/payments/{payment} - show one of the user's own payments. */
     public function show(Request $request, Payment $payment): JsonResponse
     {
         if ($payment->user_id !== $request->user()->id) {

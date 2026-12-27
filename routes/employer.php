@@ -2,19 +2,21 @@
 
 use App\Domains\Employer\Http\Controllers\ApplicationController;
 use App\Domains\Employer\Http\Controllers\ApplicationNoteController;
+use App\Domains\Employer\Http\Controllers\CompanyLinkController;
 use App\Domains\Employer\Http\Controllers\ContactUnlockController;
 use App\Domains\Employer\Http\Controllers\EmbedController;
 use App\Domains\Employer\Http\Controllers\EmbedTokenController;
 use App\Domains\Employer\Http\Controllers\EmployerProfileController;
 use App\Domains\Employer\Http\Controllers\JobPostController;
 use App\Domains\Employer\Http\Controllers\ScreeningQuestionController;
+use App\Domains\Employer\Http\Controllers\UploadController;
 use App\Domains\Employer\Http\Middleware\EmbedCors;
 use App\Domains\Employer\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Stream C — Employer (company profiles, job posts, applications, unlocks)
+| Stream C - Employer (company profiles, job posts, applications, unlocks)
 |--------------------------------------------------------------------------
 | Owned by the Employer session. Registered under `api` middleware + `/api`
 | prefix by App\Providers\RouteServiceProvider. See docs/BACKEND_PLAN.md
@@ -34,9 +36,17 @@ Route::match(['get', 'options'], 'embed/employers/{embed_token}/jobs', [EmbedCon
 // ── Employer dashboard (auth + employer role) ───────────────────────────────
 Route::middleware(['auth:sanctum', EnsureRole::class.':employer'])->prefix('employer')->group(function () {
     // Company profile
+    Route::post('uploads', [UploadController::class, 'store'])->middleware('throttle:30,1')->name('employer.uploads.store');
     Route::get('profile', [EmployerProfileController::class, 'show'])->name('employer.profile.show');
     Route::post('profile', [EmployerProfileController::class, 'store'])->name('employer.profile.store');
     Route::patch('profile', [EmployerProfileController::class, 'update'])->name('employer.profile.update');
+
+    // Linking to a company that is already listed (CompanyClaims)
+    Route::get('companies', [CompanyLinkController::class, 'companies'])->middleware('throttle:90,1,company-search')->name('employer.companies.search');
+    Route::get('company-claim/outlook', [CompanyLinkController::class, 'outlook'])->middleware('throttle:90,1,company-search')->name('employer.company-claim.outlook');
+    Route::post('company-claim', [CompanyLinkController::class, 'store'])->middleware('throttle:10,1,company-claim')->name('employer.company-claim.store');
+    Route::post('company-claim/resend', [CompanyLinkController::class, 'resend'])->name('employer.company-claim.resend');
+    Route::delete('company-claim', [CompanyLinkController::class, 'destroy'])->name('employer.company-claim.destroy');
 
     // Job posts
     Route::get('job-posts', [JobPostController::class, 'index'])->name('employer.job-posts.index');
@@ -59,7 +69,7 @@ Route::middleware(['auth:sanctum', EnsureRole::class.':employer'])->prefix('empl
     Route::patch('applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('employer.applications.status');
     Route::post('applications/{application}/notes', [ApplicationNoteController::class, 'store'])->name('employer.applications.notes.store');
 
-    // Contact-unlock (consent) — employer side (outgoing requests)
+    // Contact-unlock (consent) - employer side (outgoing requests)
     Route::get('contact-unlocks', [ContactUnlockController::class, 'index'])->name('employer.unlocks.index');
     Route::post('contact-unlocks', [ContactUnlockController::class, 'store'])->name('employer.unlocks.store');
 

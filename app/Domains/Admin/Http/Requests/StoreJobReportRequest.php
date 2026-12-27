@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * A visitor reporting a suspicious job (Trust & Safety). Open to anyone — the
+ * A visitor reporting a suspicious job (Trust & Safety). Open to anyone - the
  * reporter is attached from the auth token when present, otherwise anonymous.
  */
 class StoreJobReportRequest extends FormRequest

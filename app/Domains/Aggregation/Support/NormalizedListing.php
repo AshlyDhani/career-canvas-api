@@ -40,7 +40,7 @@ final class NormalizedListing
     /**
      * Return a new listing with data read from the job's detail page merged in.
      * The base listing (from the feed/listing page) is trusted for identity
-     * fields — title, company, url, externalId — because those are cleaner there
+     * fields - title, company, url, externalId - because those are cleaner there
      * (e.g. RSS "Title at Company" splitting). The detail page is trusted for the
      * rich fields it uniquely provides: the FULL description (replacing any
      * snippet), salary, employment type, and a real deadline. For location,
@@ -64,14 +64,16 @@ final class NormalizedListing
             company: $this->company ?? $get('company'),
             location: $this->location ?? $get('location'),
             url: $this->url,
-            applyUrl: $this->applyUrl,
+            // The page's own Apply button (the employer's link) beats the posting URL.
+            applyUrl: $get('applyUrl') ?? $this->applyUrl,
             // Full page description replaces the feed snippet when we got one.
             description: $get('description') ?? $this->description,
             category: $this->category ?? $get('category'),
             employmentType: $get('employmentType') ?? $this->employmentType,
             salaryDisplay: $get('salaryDisplay') ?? $this->salaryDisplay,
             publishedAt: $this->publishedAt ?? ($published !== null ? $this->parseDate($published) : null),
-            deadlineAt: ($deadline !== null ? $this->parseDate($deadline) : null) ?? $this->deadlineAt,
+            // A closing date given without a time runs to the end of that day.
+            deadlineAt: DateText::endOfDayIfDateOnly($deadline !== null ? $this->parseDate($deadline) : null) ?? $this->deadlineAt,
             externalId: $this->externalId,
             raw: $this->raw + ['detail' => $detail],
             eligibility: $this->eligibility,
@@ -80,36 +82,39 @@ final class NormalizedListing
         );
     }
 
+    /**
+     * A date as a source wrote it. Numeric dates are read day first (15/03/2023,
+     * and 04/03/2026 is the 4th of March), which Carbon alone gets wrong; text
+     * Carbon cannot read ("Uploaded: 20 Mar 2023") falls back to DateText.
+     */
     private function parseDate(string $value): ?Carbon
     {
+        if (preg_match('#^\D*\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b#', $value) === 1) {
+            return DateText::parse($value);
+        }
+
         try {
             return Carbon::parse($value);
         } catch (\Throwable) {
-            return null;
+            return DateText::parse($value);
         }
     }
 
     /** Return a copy labelled with who the role is open to. */
     public function withEligibility(?string $eligibility): self
     {
-        return new self(
-            title: $this->title,
-            company: $this->company,
-            location: $this->location,
-            url: $this->url,
-            applyUrl: $this->applyUrl,
-            description: $this->description,
-            category: $this->category,
-            employmentType: $this->employmentType,
-            salaryDisplay: $this->salaryDisplay,
-            publishedAt: $this->publishedAt,
-            deadlineAt: $this->deadlineAt,
-            externalId: $this->externalId,
-            raw: $this->raw,
-            eligibility: $eligibility,
-            logoUrl: $this->logoUrl,
-            flyerUrl: $this->flyerUrl,
-        );
+        return $this->with(['eligibility' => $eligibility]);
+    }
+
+    /**
+     * Return a copy with the named fields replaced, e.g.
+     * `$listing->with(['deadlineAt' => $date, 'flyerUrl' => $url])`.
+     *
+     * @param  array<string, mixed>  $fields
+     */
+    public function with(array $fields): self
+    {
+        return new self(...array_merge(get_object_vars($this), $fields));
     }
 
     /** The dedup fingerprint for this listing. */

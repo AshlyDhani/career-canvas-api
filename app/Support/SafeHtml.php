@@ -13,14 +13,14 @@ use DOMText;
  * headings, paragraphs and line breaks, and flattening them to plain text is
  * what turned our listings into a wall of prose. But the same markup also
  * carries ad units, tracking scripts, inline styles and arbitrary attributes,
- * and the frontend renders the result with `dangerouslySetInnerHTML` — so this
+ * and the frontend renders the result with `dangerouslySetInnerHTML` - so this
  * never passes source markup through. It walks the DOM and EMITS a fresh
  * fragment containing only allow-listed tags, with every attribute dropped
  * except a scheme-checked `href`. Anything unrecognised is unwrapped (children
  * kept) or dropped outright.
  *
  * Deliberately shared rather than domain-owned: a job body reaches the database
- * from two directions — scraped by Aggregation and typed by an employer — and
+ * from two directions - scraped by Aggregation and typed by an employer - and
  * both must land on the same stored contract, or the safe one lulls us into
  * rendering the unsafe one.
  */
@@ -36,7 +36,7 @@ final class SafeHtml
         'h1' => 'h3', 'h2' => 'h3', 'h3' => 'h3', 'h4' => 'h3', 'h5' => 'h3', 'h6' => 'h3',
     ];
 
-    /** Dropped WITH their subtree — ads, scripts, chrome, media. */
+    /** Dropped WITH their subtree - ads, scripts, chrome, media. */
     private const DROPPED = [
         'script', 'style', 'noscript', 'ins', 'iframe', 'object', 'embed', 'svg',
         'canvas', 'form', 'input', 'button', 'select', 'textarea', 'nav', 'aside',
@@ -144,7 +144,7 @@ final class SafeHtml
         return "<{$tag}>".self::children($node)."</{$tag}>";
     }
 
-    /** Only absolute web/mail links survive — no javascript:, data:, or relative paths. */
+    /** Only absolute web/mail links survive - no javascript:, data:, or relative paths. */
     private static function safeHref(string $href): ?string
     {
         $href = trim($href);
@@ -166,7 +166,7 @@ final class SafeHtml
             $lines = preg_split('#<br\s*/?>#i', $m[1]) ?: [];
 
             if (! self::anyBulleted($lines)) {
-                return $m[0]; // nothing bulleted here — leave the paragraph alone
+                return $m[0]; // nothing bulleted here - leave the paragraph alone
             }
 
             $blocks = [];

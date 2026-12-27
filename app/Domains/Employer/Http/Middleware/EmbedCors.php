@@ -17,9 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
  * embed.js widget calls it with a plain `fetch(url)` GET (no author-set
  * headers), which browsers do NOT preflight. Such a request receives
  * `Access-Control-Allow-Origin: *` on the actual response below, so the widget
- * works when embedded on ANY origin — which is the whole point of §5.1.
+ * works when embedded on ANY origin - which is the whole point of §5.1.
  *
- * (True preflights — OPTIONS carrying Access-Control-Request-Method — are
+ * (True preflights - OPTIONS carrying Access-Control-Request-Method - are
  * answered by the framework's global CORS layer against the strict allow-list;
  * the embed widget never triggers one. Keeping wildcard handling here, on the
  * route only, avoids widening CORS for the authenticated API surface.)

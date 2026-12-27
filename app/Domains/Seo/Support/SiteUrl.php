@@ -57,6 +57,32 @@ final class SiteUrl
         return self::to('/'.$hubSlug.'/location/'.$locationSlug);
     }
 
+    /** The old site-wide category URL. It now redirects to the local hub's page: link to category() instead. */
+    public static function jobsCategory(string $categorySlug): string
+    {
+        return self::to('/jobs/category/'.$categorySlug);
+    }
+
+    /** The old site-wide town URL. It now redirects to the hub's page: link to location() instead. */
+    public static function jobsLocation(string $locationSlug): string
+    {
+        return self::to('/jobs/location/'.$locationSlug);
+    }
+
+    /**
+     * True when this app is itself the public site (the Blade website in
+     * app/Domains/Web), i.e. seo.frontend_url and app.url share a host. While
+     * a separate frontend still fronts the API, pages only the Blade site has
+     * must stay out of the sitemap.
+     */
+    public static function isServedByThisApp(): bool
+    {
+        $site = parse_url(self::base(), PHP_URL_HOST);
+        $app = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        return is_string($site) && is_string($app) && strcasecmp($site, $app) === 0;
+    }
+
     public static function company(string $companySlug): string
     {
         return self::to('/companies/'.$companySlug);

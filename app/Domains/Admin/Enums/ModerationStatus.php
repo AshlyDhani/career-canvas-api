@@ -2,7 +2,7 @@
 
 namespace App\Domains\Admin\Enums;
 
-/** Stream D — state of a moderation-queue item (Module 12). */
+/** Stream D - state of a moderation-queue item (Module 12). */
 enum ModerationStatus: string
 {
     case Pending = 'pending';

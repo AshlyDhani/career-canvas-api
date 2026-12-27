@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Stream A — Jobs core
+| Stream A - Jobs core
 |--------------------------------------------------------------------------
 | Owned by the Jobs session. Registered under `api` middleware + `/api` prefix
 | by App\Providers\RouteServiceProvider, so `Route::get('jobs', ...)` answers at
@@ -36,7 +36,7 @@ Route::get('companies/{company}', [CompanyController::class, 'show']);
 
 /*
 |--------------------------------------------------------------------------
-| Stream A2 — Aggregation (source management)
+| Stream A2 - Aggregation (source management)
 |--------------------------------------------------------------------------
 | Admin-only observability + manual scrape trigger for the ingest pipeline.
 | Per docs/BACKEND_PLAN.md §5, A2 adds its minimal admin/source endpoints here

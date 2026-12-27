@@ -2,7 +2,7 @@
 
 namespace App\Domains\Admin\Enums;
 
-/** Stream D — why a visitor flagged a job (Module 13, Trust & Safety). */
+/** Stream D - why a visitor flagged a job (Module 13, Trust & Safety). */
 enum ReportReason: string
 {
     case Scam = 'scam';

@@ -28,7 +28,7 @@ class BackfillApplyRouting extends Command
             foreach ($jobs as $job) {
                 $before = [$job->application_instructions, $job->apply_method?->value];
 
-                // Syndicated employer posts keep the employer's own fields —
+                // Syndicated employer posts keep the employer's own fields -
                 // their descriptions are first-party, not scraped pages.
                 $job->syncApplyRouting(extractFromDescription: $job->job_post_id === null);
 

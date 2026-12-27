@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A — Jobs core (docs/BACKEND_PLAN.md §5).
+ * Stream A - Jobs core (docs/BACKEND_PLAN.md §5).
  *
  * Normalised places used for location filtering (the frontend filters by city;
  * see `cityOf()` in src/lib/site-data.ts). Zimbabwe cities carry a province;

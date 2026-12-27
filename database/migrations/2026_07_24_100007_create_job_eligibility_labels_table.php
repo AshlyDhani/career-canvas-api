@@ -5,9 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A — Jobs core (docs/BACKEND_PLAN.md §5).
+ * Stream A - Jobs core (docs/BACKEND_PLAN.md §5).
  *
- * Who a listing is open to — e.g. "Open to Zimbabweans", "Work permit provided",
+ * Who a listing is open to - e.g. "Open to Zimbabweans", "Work permit provided",
  * "EU work authorisation required". Child rows of a job (hasMany). Stream E maps
  * these to schema.org JobPosting.applicantLocationRequirements for JSON-LD, so
  * each row keeps an optional stable `code` alongside the human label.

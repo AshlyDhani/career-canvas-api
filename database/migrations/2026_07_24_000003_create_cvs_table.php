@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream B — cvs (Module 4). A built (not uploaded) CV: a title, a template, a
+ * Stream B - cvs (Module 4). A built (not uploaded) CV: a title, a template, a
  * visibility setting, and an ordered set of cv_sections.
  */
 return new class extends Migration

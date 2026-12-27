@@ -2,7 +2,7 @@
 
 namespace App\Domains\Monetization\Enums;
 
-/** Stream D — lifecycle of a manual payment (docs/BACKEND_PLAN.md §5, Module 10). */
+/** Stream D - lifecycle of a manual payment (docs/BACKEND_PLAN.md §5, Module 10). */
 enum PaymentStatus: string
 {
     case Pending = 'pending';

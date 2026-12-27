@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Stream C — a screening question attached to a job post.
+ * Stream C - a screening question attached to a job post.
  */
 class ScreeningQuestion extends Model
 {

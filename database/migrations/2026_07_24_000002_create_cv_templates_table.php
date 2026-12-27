@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream B — cv_templates (Module 4).
+ * Stream B - cv_templates (Module 4).
  *
  * The three canonical ATS-friendly templates are seeded here (idempotent) so the
  * CV builder + PDF download work immediately after `migrate`, in tests, and in
- * CI — without depending on the shared DatabaseSeeder (parallel-safety, §3).
+ * CI - without depending on the shared DatabaseSeeder (parallel-safety, §3).
  * Premium templates are flagged for Stream D monetization but always available
  * to build with in this stream.
  */

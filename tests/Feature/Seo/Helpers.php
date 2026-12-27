@@ -5,14 +5,14 @@ use App\Domains\Seo\Services\ArrayJobDataSource;
 
 /*
 |--------------------------------------------------------------------------
-| Stream E — shared SEO test helpers
+| Stream E - shared SEO test helpers
 |--------------------------------------------------------------------------
 | bindJobs()/sampleJob() back every SEO test (JSON-LD, page meta, sitemaps)
 | by binding an in-memory JobDataSource so the SEO surface is exercisable
 | before/independently of Stream A's tables.
 |
 | These previously lived at the top of StructuredDataTest.php, which made the
-| other Seo test files silently depend on that file being loaded first — they
+| other Seo test files silently depend on that file being loaded first - they
 | broke with "Call to undefined function bindJobs()" whenever a single Seo file
 | ran in isolation (e.g. `artisan test <file>` or a `--parallel` shard). Home
 | them here and `require_once` from each Seo test so every file self-loads them.

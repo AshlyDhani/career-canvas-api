@@ -9,7 +9,7 @@ use App\Domains\Aggregation\Support\NormalizedListing;
  * Turns a Source into a list of NormalizedListing items. Implementations own the
  * messy per-format fetch + parse; everything downstream (staging, dedup,
  * promotion) is uniform. Fetching goes through Laravel's HTTP client so tests
- * fake it with Http::fake() — no network in CI.
+ * fake it with Http::fake() - no network in CI.
  */
 interface SourceScraper
 {

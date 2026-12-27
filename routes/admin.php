@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Stream D — Admin & Trust (Modules 12, 13)
+| Stream D - Admin & Trust (Modules 12, 13)
 |--------------------------------------------------------------------------
 | Owned by the Monetization/Admin/Trust session. Registered under `api`
 | middleware + `/api` prefix by App\Providers\RouteServiceProvider.

@@ -24,10 +24,12 @@ use RuntimeException;
  */
 class ApiSourceScraper implements SourceScraper
 {
-    public const USER_AGENT = 'ZimVacanciesBot/1.0 (+https://zimvacancies.co.zw/aggregation; jobs aggregator)';
+    public const USER_AGENT = 'ZimbabweJobsBot/1.0 (+https://zimbabwejobs.co.zw/aggregation; jobs aggregator)';
 
     /** Hard cap per run so a huge feed cannot flood the hub. */
     private const MAX_PER_RUN = 150;
+
+    public function __construct(private readonly JobDetailFetcher $details) {}
 
     public function fetch(Source $source): array
     {
@@ -36,6 +38,25 @@ class ApiSourceScraper implements SourceScraper
         }
 
         $driver = (string) (((array) $source->config)['driver'] ?? $source->slug);
+
+        // Employer career-site ATS drivers: these make their own calls.
+        $ats = match ($driver) {
+            'smartrecruiters' => fn () => $this->smartRecruiters($source),
+            'pinpoint' => fn () => $this->pinpoint($source),
+            'phenom' => fn () => $this->phenom($source),
+            'workday' => fn () => $this->workday($source),
+            default => null,
+        };
+
+        if ($ats !== null) {
+            // No configured label = no eligibility row (local or on-site roles).
+            $items = array_map(
+                fn (NormalizedListing $l) => $l->eligibility === '' ? $l->withEligibility(null) : $l,
+                array_values(array_filter($ats())),
+            );
+
+            return array_slice($items, 0, self::MAX_PER_RUN);
+        }
 
         $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
             ->timeout(40)
@@ -270,6 +291,317 @@ class ApiSourceScraper implements SourceScraper
         return $out;
     }
 
+    /**
+     * SmartRecruiters' public Posting API (built for job boards): one list call
+     * filtered by country, then one call per posting for the full text.
+     *
+     * Config: `company_id` (SmartRecruiters identifier), `country` (ISO-2, default
+     * zw), optional `company` (display name overriding the ATS company name).
+     * These are local, on-site roles, so they carry no remote eligibility label.
+     *
+     * @return array<int, NormalizedListing>
+     */
+    private function smartRecruiters(Source $source): array
+    {
+        $config = (array) $source->config;
+        $company = (string) ($config['company_id'] ?? '');
+        $country = strtolower((string) ($config['country'] ?? 'zw'));
+
+        if ($company === '') {
+            throw new RuntimeException("Source [{$source->slug}] needs config.company_id.");
+        }
+
+        $base = 'https://api.smartrecruiters.com/v1/companies/'.rawurlencode($company).'/postings';
+        $http = fn () => Http::withHeaders(['User-Agent' => self::USER_AGENT])->timeout(30)->retry(2, 800);
+
+        $list = $http()->get($base, ['country' => $country, 'limit' => 100])->throw()->json('content') ?? [];
+        $out = [];
+
+        foreach ($list as $row) {
+            $id = (string) ($row['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+
+            usleep(300000);
+            $detail = $http()->get($base.'/'.$id);
+            if ($detail->failed()) {
+                continue;
+            }
+            $d = $detail->json();
+
+            $sections = (array) ($d['jobAd']['sections'] ?? []);
+            $html = '';
+            foreach (['jobDescription', 'qualifications', 'additionalInformation'] as $key) {
+                if (! empty($sections[$key]['text'])) {
+                    $html .= '<h3>'.e((string) ($sections[$key]['title'] ?? '')).'</h3>'.$sections[$key]['text'];
+                }
+            }
+
+            $city = trim((string) ($d['location']['city'] ?? ''));
+            $listing = $this->listing(
+                title: (string) ($d['name'] ?? ''),
+                company: $config['company'] ?? ($d['company']['name'] ?? null),
+                url: $d['postingUrl'] ?? null,
+                html: $html,
+                category: $d['function']['label'] ?? ($d['industry']['label'] ?? null),
+                type: $d['typeOfEmployment']['label'] ?? null,
+                salary: null,
+                published: $d['releasedDate'] ?? null,
+                deadline: null,
+                eligibility: '',
+                id: 'sr-'.$id,
+                raw: ['ats' => 'smartrecruiters', 'ref' => $d['refNumber'] ?? null],
+                location: $city !== '' ? $city.', Zimbabwe' : 'Zimbabwe',
+            );
+
+            if ($listing !== null) {
+                $out[] = $listing->withEligibility(null);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Pinpoint ATS (used by Princess Cruises for shipboard crew): one public
+     * `postings.json` call returns every posting with its full text.
+     *
+     * Config: `company` (display name), optional `locations` (posting location
+     * names to keep, e.g. ["GLOBAL"]: Princess repeats each role once per
+     * regional hiring partner), `location` (label, default "At sea"),
+     * `eligibility` (label stored on every kept posting).
+     *
+     * @return array<int, NormalizedListing|null>
+     */
+    private function pinpoint(Source $source): array
+    {
+        $config = (array) $source->config;
+        $keep = array_map(fn ($l) => strtolower(trim((string) $l)), (array) ($config['locations'] ?? []));
+
+        $rows = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+            ->timeout(40)->retry(2, 800)
+            ->get($source->feed_url)->throw()->json('data') ?? [];
+
+        $out = [];
+
+        foreach ((array) $rows as $j) {
+            $where = strtolower(trim((string) ($j['location']['name'] ?? '')));
+            if ($keep !== [] && ! in_array($where, $keep, true)) {
+                continue;
+            }
+
+            $html = (string) ($j['description'] ?? '');
+            foreach (['key_responsibilities', 'skills_knowledge_expertise', 'benefits'] as $key) {
+                if (! empty($j[$key])) {
+                    $html .= '<h3>'.e((string) ($j[$key.'_header'] ?? '')).'</h3>'.$j[$key];
+                }
+            }
+
+            $salary = ! empty($j['compensation_visible'])
+                ? $this->salary($j['compensation_minimum'] ?? null, $j['compensation_maximum'] ?? null, $j['compensation_currency'] ?? null, $j['compensation_frequency'] ?? null)
+                : null;
+
+            $out[] = $this->listing(
+                title: (string) ($j['title'] ?? ''),
+                company: $config['company'] ?? null,
+                url: $j['url'] ?? null,
+                html: $html,
+                category: $j['job']['department']['name'] ?? ($j['job']['division']['name'] ?? null),
+                type: $j['employment_type_text'] ?? null,
+                salary: $salary,
+                published: null,
+                deadline: $j['deadline_at'] ?? null,
+                eligibility: (string) ($config['eligibility'] ?? ''),
+                id: 'pinpoint-'.($j['id'] ?? ''),
+                raw: ['ats' => 'pinpoint', 'requisition' => $j['job']['requisition_id'] ?? null],
+                location: (string) ($config['location'] ?? 'At sea'),
+            );
+        }
+
+        return $out;
+    }
+
+    /**
+     * Phenom career sites (used by MSC Cruises): the site's own `widgets`
+     * search endpoint lists postings (title, category, a teaser); each posting
+     * page is then opened for its JobPosting JSON-LD, which has the full text.
+     *
+     * Config: `widgets_url`, `lang` (e.g. en_gb), `country` (site country, e.g.
+     * gb), `job_url_template` with {jobSeqNo} and {slug}, optional `onboard_only`
+     * (keep AShoreOrOnboard = Onboard), `page_size`, `max_jobs`, `company`,
+     * `location`, `eligibility`, `request_delay_ms` between posting pages.
+     * `feed_url` is the public search page, kept for attribution.
+     *
+     * @return array<int, NormalizedListing|null>
+     */
+    private function phenom(Source $source): array
+    {
+        $config = (array) $source->config;
+        $size = max(10, min(100, (int) ($config['page_size'] ?? 50)));
+        $max = max(1, min(self::MAX_PER_RUN, (int) ($config['max_jobs'] ?? self::MAX_PER_RUN)));
+        $template = (string) ($config['job_url_template'] ?? '');
+        $delayMs = max(0, (int) ($config['request_delay_ms'] ?? 300));
+
+        if (empty($config['widgets_url']) || $template === '') {
+            throw new RuntimeException("Source [{$source->slug}] needs config.widgets_url and config.job_url_template.");
+        }
+
+        $jobs = [];
+
+        for ($from = 0; count($jobs) < $max && $from < 2000; $from += $size) {
+            $page = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+                ->timeout(40)->retry(2, 800)
+                ->post((string) $config['widgets_url'], [
+                    'lang' => $config['lang'] ?? 'en_gb',
+                    'deviceType' => 'desktop',
+                    'country' => $config['country'] ?? 'gb',
+                    'pageName' => 'search-results',
+                    'ddoKey' => 'refineSearch',
+                    'sortBy' => 'Most recent',
+                    'from' => $from,
+                    'jobs' => true,
+                    'counts' => true,
+                    'size' => $size,
+                    'clearAll' => false,
+                    'jdsource' => 'facets',
+                    'isSliderEnable' => false,
+                    'siteType' => 'external',
+                    'keywords' => '',
+                    'global' => true,
+                    'selected_fields' => (object) [],
+                    'locationData' => (object) [],
+                ])->throw()->json('refineSearch.data.jobs') ?? [];
+
+            if ($page === []) {
+                break;
+            }
+
+            foreach ($page as $j) {
+                if (! empty($config['onboard_only']) && strcasecmp((string) ($j['AShoreOrOnboard'] ?? ''), 'Onboard') !== 0) {
+                    continue;
+                }
+                $jobs[] = $j;
+            }
+        }
+
+        $out = [];
+
+        foreach (array_slice($jobs, 0, $max) as $j) {
+            $title = (string) ($j['title'] ?? '');
+            $url = str_replace(
+                ['{jobSeqNo}', '{slug}'],
+                [rawurlencode((string) ($j['jobSeqNo'] ?? '')), rawurlencode(trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', $title), '-'))],
+                $template,
+            );
+
+            $listing = $this->listing(
+                title: $title,
+                company: $config['company'] ?? ($j['brand'] ?? null),
+                url: $url,
+                html: '<p>'.e((string) ($j['descriptionTeaser'] ?? '')).'</p>',
+                category: $j['category'] ?? null,
+                type: null,
+                salary: null,
+                // The search result's postedDate is when the requisition first
+                // opened (often months back) for roles MSC keeps open; the
+                // posting page's own datePosted is current, so let it fill this.
+                published: null,
+                deadline: null,
+                eligibility: (string) ($config['eligibility'] ?? ''),
+                id: 'phenom-'.($j['jobSeqNo'] ?? $j['jobId'] ?? ''),
+                raw: ['ats' => 'phenom', 'brand' => $j['brand'] ?? null],
+                location: (string) ($config['location'] ?? 'At sea'),
+            );
+
+            if ($listing === null) {
+                continue;
+            }
+
+            if ($delayMs > 0) {
+                usleep($delayMs * 1000);
+            }
+
+            // The posting page carries the full description (JSON-LD JobPosting).
+            $out[] = $this->details->enrich($source, $listing);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Workday career sites (used by Norwegian Cruise Line Holdings): the site's
+     * public CXS JSON API lists postings, then one call per posting returns the
+     * full description.
+     *
+     * Config: `country` (keep postings whose Workday country descriptor matches,
+     * e.g. "Maritime" for shipboard roles), `location`, `eligibility`, optional
+     * `company` (default: the posting's location text when it names a brand).
+     * `feed_url` is the CXS base, e.g.
+     * https://nclh.wd108.myworkdayjobs.com/wday/cxs/nclh/NCLH_Careers
+     *
+     * @return array<int, NormalizedListing|null>
+     */
+    private function workday(Source $source): array
+    {
+        $config = (array) $source->config;
+        $base = rtrim((string) $source->feed_url, '/');
+        $http = fn () => Http::withHeaders(['User-Agent' => self::USER_AGENT, 'Accept' => 'application/json'])
+            ->timeout(30)->retry(2, 800);
+
+        $rows = [];
+        for ($offset = 0; $offset < 500; $offset += 20) {
+            $page = $http()->post($base.'/jobs', ['appliedFacets' => (object) [], 'limit' => 20, 'offset' => $offset, 'searchText' => ''])
+                ->throw()->json('jobPostings') ?? [];
+            $rows = array_merge($rows, $page);
+            if (count($page) < 20) {
+                break;
+            }
+        }
+
+        $wantCountry = isset($config['country']) ? strtolower((string) $config['country']) : null;
+        $out = [];
+
+        foreach ($rows as $row) {
+            $path = (string) ($row['externalPath'] ?? '');
+            if ($path === '') {
+                continue;
+            }
+
+            usleep(300000);
+            $detail = $http()->get($base.$path);
+            if ($detail->failed()) {
+                continue;
+            }
+            $d = (array) $detail->json('jobPostingInfo');
+
+            if ($wantCountry !== null && strtolower((string) ($d['country']['descriptor'] ?? '')) !== $wantCountry) {
+                continue;
+            }
+
+            $brand = trim((string) ($row['locationsText'] ?? ''));
+            $company = $config['company'] ?? (preg_match('/cruise|line|regent|oceania/i', $brand) ? $brand : null);
+
+            $out[] = $this->listing(
+                title: (string) ($d['title'] ?? $row['title'] ?? ''),
+                company: $company,
+                url: $d['externalUrl'] ?? null,
+                html: (string) ($d['jobDescription'] ?? ''),
+                category: null,
+                type: $d['timeType'] ?? null,
+                salary: null,
+                published: $d['startDate'] ?? null,
+                deadline: $d['endDate'] ?? null,
+                eligibility: (string) ($config['eligibility'] ?? ''),
+                id: 'workday-'.($d['jobReqId'] ?? $path),
+                raw: ['ats' => 'workday', 'path' => $path],
+                location: (string) ($config['location'] ?? 'At sea'),
+            );
+        }
+
+        return $out;
+    }
+
     /** @param  array<string, mixed>  $raw */
     private function listing(
         string $title,
@@ -285,6 +617,7 @@ class ApiSourceScraper implements SourceScraper
         string $id,
         array $raw,
         ?string $logo = null,
+        string $location = 'Remote',
     ): ?NormalizedListing {
         $title = trim(html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5));
         $body = SafeHtml::clean($html);
@@ -297,7 +630,7 @@ class ApiSourceScraper implements SourceScraper
         return new NormalizedListing(
             title: $title,
             company: $company !== null && trim($company) !== '' ? trim(html_entity_decode($company, ENT_QUOTES | ENT_HTML5)) : null,
-            location: 'Remote',
+            location: $location,
             url: $url,
             applyUrl: $url,
             description: $body,

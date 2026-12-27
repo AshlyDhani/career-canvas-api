@@ -2,6 +2,7 @@
 
 namespace App\Domains\Employer\Http\Requests;
 
+use App\Domains\Employer\Rules\TaxonomyCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ class UpdateEmbedSettingsRequest extends FormRequest
             'theme' => ['sometimes', Rule::in(['auto', 'light', 'dark'])],
             'max_jobs' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'hub' => ['sometimes', 'nullable', Rule::in(['zimbabwe', 'cruise-ship', 'remote'])],
-            'category' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'category' => ['sometimes', 'nullable', 'string', 'max:255', new TaxonomyCategory],
         ];
     }
 }

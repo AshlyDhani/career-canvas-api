@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream B — saved_jobs (Module 5, "saved/recently-viewed by hub").
+ * Stream B - saved_jobs (Module 5, "saved/recently-viewed by hub").
  *
  * A saved job is a polymorphic reference `(job_source, job_id)` to either
  * `job_listings` (Stream A, aggregated) or `job_posts` (Stream C, direct posts).

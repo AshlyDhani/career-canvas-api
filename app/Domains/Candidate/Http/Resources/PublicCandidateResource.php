@@ -7,12 +7,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * PUBLIC projection of a candidate profile — the shape an employer sees while
+ * PUBLIC projection of a candidate profile - the shape an employer sees while
  * browsing (Stream C consumes this via consent). It STRUCTURALLY cannot leak
  * contact details: there is no `contact` key here, and the underlying model
  * keeps those columns in $hidden. Mirrors the `talent-data.ts` masking model.
  *
- * Identity (name) is only ever exposed elsewhere for a `visible` CV — this
+ * Identity (name) is only ever exposed elsewhere for a `visible` CV - this
  * resource always presents an anonymous ref handle.
  *
  * @mixin CandidateProfile

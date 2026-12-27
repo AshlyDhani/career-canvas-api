@@ -4,7 +4,7 @@ namespace App\Domains\Seo\Data;
 
 /**
  * The minimal company facts SEO needs (hiringOrganization, company pages).
- * Read-only projection over Stream A's `companies` — never the Eloquent model.
+ * Read-only projection over Stream A's `companies` - never the Eloquent model.
  */
 final class SeoCompany
 {

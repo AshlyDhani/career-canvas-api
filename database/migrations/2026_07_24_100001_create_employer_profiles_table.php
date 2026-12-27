@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream C — Employer. Company profile, verification, and the embed widget
+ * Stream C - Employer. Company profile, verification, and the embed widget
  * token/settings (BACKEND_PLAN §5 + §5.1). One profile per employer user.
  *
  * FKs point at `users` only (owned by Session 0); this stream never alters
@@ -36,7 +36,7 @@ return new class extends Migration
             $table->string('verification_status')->default('pending'); // pending|verified|rejected
             $table->timestamp('verified_at')->nullable();
 
-            // §5.1 Embed widget — opaque revocable token + per-employer settings.
+            // §5.1 Embed widget - opaque revocable token + per-employer settings.
             $table->string('embed_token')->nullable()->unique();
             $table->json('embed_settings')->nullable();
 

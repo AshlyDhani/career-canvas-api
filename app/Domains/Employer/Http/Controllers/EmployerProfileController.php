@@ -8,6 +8,8 @@ use App\Domains\Employer\Http\Requests\StoreEmployerProfileRequest;
 use App\Domains\Employer\Http\Requests\UpdateEmployerProfileRequest;
 use App\Domains\Employer\Http\Resources\EmployerProfileResource;
 use App\Domains\Employer\Models\EmployerProfile;
+use App\Domains\Employer\Services\CompanyClaims;
+use App\Domains\Jobs\Models\Company;
 use App\Domains\Shared\Http\Controllers\Controller;
 use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Stream C — the authenticated employer's own company profile.
+ * Stream C - the authenticated employer's own company profile.
  */
 class EmployerProfileController extends Controller
 {
@@ -30,8 +32,8 @@ class EmployerProfileController extends Controller
         );
     }
 
-    /** POST /api/employer/profile — create the one profile for this employer. */
-    public function store(StoreEmployerProfileRequest $request): JsonResponse
+    /** POST /api/employer/profile - create the one profile for this employer. */
+    public function store(StoreEmployerProfileRequest $request, CompanyClaims $claims): JsonResponse
     {
         if (EmployerProfile::where('user_id', $request->user()->id)->exists()) {
             throw ValidationException::withMessages([
@@ -40,12 +42,27 @@ class EmployerProfileController extends Controller
         }
 
         $data = $request->validated();
+
+        // The picker's answer, when the page has one: a company, or "none of these".
+        $answered = array_key_exists('claim_company_id', $data);
+        $picked = Company::find($data['claim_company_id'] ?? null);
+        $workEmail = $data['claim_email'] ?? null;
+        unset($data['claim_company_id'], $data['claim_email']);
+
         $data['user_id'] = $request->user()->id;
         $data['slug'] = $this->uniqueSlug($data['company_name']);
         // Verification is admin-granted (Stream D); always starts pending.
         $data['verification_status'] = VerificationStatus::Pending->value;
 
         $profile = EmployerProfile::create($data);
+
+        // Ask to be linked to the listed company they picked, which takes
+        // proof (CompanyClaims). A client that sent no answer at all still
+        // gets the request when a company with exactly this name is listed.
+        $listed = $answered ? $picked : $claims->suggestion($profile->company_name);
+        if ($listed !== null) {
+            $claims->request($profile, $listed, $workEmail);
+        }
 
         return ApiResponse::success(new EmployerProfileResource($profile), status: 201);
     }

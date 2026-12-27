@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * @extends Factory<Credit>
  *
  * Prefer the CreditLedger service over this factory in tests that assert on
- * balances — it keeps balance_after consistent. This factory is for standalone
+ * balances - it keeps balance_after consistent. This factory is for standalone
  * ledger-row fixtures.
  */
 class CreditFactory extends Factory

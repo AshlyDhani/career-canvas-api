@@ -5,10 +5,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream D — Trust & Safety (Module 13). Reported jobs.
+ * Stream D - Trust & Safety (Module 13). Reported jobs.
  *
  * A user (or anonymous visitor) flags a listing as a scam / spam / expired /
- * misleading. The job — a Stream A `job_listings` or Stream C `job_posts` row —
+ * misleading. The job - a Stream A `job_listings` or Stream C `job_posts` row -
  * is referenced BY VALUE via (job_type, job_id); no FK (§3). Creating a report
  * also enqueues a moderation_queue item so it surfaces in the admin queue.
  */

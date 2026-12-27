@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — the moderation queue (Module 12). Admins list pending items and
+ * Stream D - the moderation queue (Module 12). Admins list pending items and
  * resolve them (approve/reject). Resolving records the decision; any mutation of
  * the underlying subject is done through that subject's owner endpoints
  * (ApprovalController, JobReportController) so ownership stays clean.
@@ -22,7 +22,7 @@ class ModerationController extends Controller
 {
     public function __construct(private readonly AdminAudit $audit) {}
 
-    /** GET /api/admin/moderation?status=pending&type= — the queue. */
+    /** GET /api/admin/moderation?status=pending&type= - the queue. */
     public function index(Request $request): JsonResponse
     {
         $query = ModerationItem::orderByDesc('priority')->latest();
@@ -40,7 +40,7 @@ class ModerationController extends Controller
         return ApiResponse::paginated($items, ModerationItemResource::collection($items));
     }
 
-    /** POST /api/admin/moderation/{moderationItem}/resolve — approve or reject. */
+    /** POST /api/admin/moderation/{moderationItem}/resolve - approve or reject. */
     public function resolve(ResolveModerationRequest $request, ModerationItem $moderationItem): JsonResponse
     {
         if ($moderationItem->status !== ModerationStatus::Pending) {

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Seo\Data;
 
+use App\Domains\Jobs\Models\Job;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -42,11 +43,14 @@ final class SeoJob
         public readonly ?string $sourceName = null,
         public readonly ?string $sourceUrl = null,
         public readonly bool $expired = false,
+        /** Taken down (closed by the employer, rejected, unpublished): its page no longer resolves. */
+        public readonly bool $withdrawn = false,
     ) {}
 
     /**
-     * A job is stale (→ noindex, drop from sitemap) if flagged expired or if its
-     * closing date is in the past.
+     * A job is closed if flagged expired or if its closing date is in the past.
+     * A closed job keeps its page for the retention window (see isIndexable())
+     * but must never carry JobPosting markup.
      */
     public function isExpired(?CarbonInterface $now = null): bool
     {
@@ -57,6 +61,24 @@ final class SeoJob
         $now ??= CarbonImmutable::now();
 
         return $this->validThrough !== null && $this->validThrough->lessThan($now);
+    }
+
+    /**
+     * Whether the job's page is still on the site and may be indexed: any open
+     * job, and any closed job inside the retention window
+     * (Job::CLOSED_RETENTION_DAYS). Withdrawn jobs and jobs due for purging
+     * are not.
+     */
+    public function isIndexable(?CarbonInterface $now = null): bool
+    {
+        if ($this->withdrawn) {
+            return false;
+        }
+
+        $now ??= CarbonImmutable::now();
+        $cutoff = CarbonImmutable::instance($now)->subDays(Job::CLOSED_RETENTION_DAYS);
+
+        return $this->validThrough === null || $this->validThrough->greaterThanOrEqualTo($cutoff);
     }
 
     /**
@@ -106,6 +128,7 @@ final class SeoJob
             sourceName: $data['source_name'] ?? null,
             sourceUrl: $data['source_url'] ?? null,
             expired: (bool) ($data['expired'] ?? false),
+            withdrawn: (bool) ($data['withdrawn'] ?? false),
         );
     }
 }

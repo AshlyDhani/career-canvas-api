@@ -39,7 +39,7 @@ class CandidateProfileResource extends JsonResource
             'salary_max' => $this->salary_max,
             'salary_currency' => $this->salary_currency,
             'preferred_hub' => $this->preferred_hub,
-            // Contact block — owner only. Never add this to PublicCandidateResource.
+            // Contact block - owner only. Never add this to PublicCandidateResource.
             'contact' => [
                 'name' => $this->contact_name,
                 'email' => $this->contact_email,

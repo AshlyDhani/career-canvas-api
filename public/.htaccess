@@ -1,3 +1,10 @@
+# The PDF viewer on job pages loads its worker as a JavaScript module (.mjs).
+# Older Apache setups do not know the extension and would serve it as plain
+# text, which a browser refuses to run.
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

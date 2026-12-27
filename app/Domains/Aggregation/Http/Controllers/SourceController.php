@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
  */
 class SourceController
 {
-    /** GET /api/aggregation/sources — the registry with status + counts. */
+    /** GET /api/aggregation/sources - the registry with status + counts. */
     public function index(): JsonResponse
     {
         $sources = Source::query()
@@ -29,7 +29,7 @@ class SourceController
         return ApiResponse::success(SourceResource::collection($sources));
     }
 
-    /** GET /api/aggregation/sources/{source} — detail + recent runs. */
+    /** GET /api/aggregation/sources/{source} - detail + recent runs. */
     public function show(Source $source): JsonResponse
     {
         $source->loadCount('rawListings');
@@ -38,7 +38,7 @@ class SourceController
         return ApiResponse::success(new SourceResource($source));
     }
 
-    /** POST /api/aggregation/sources/{source}/scrape — queue an on-demand scrape. */
+    /** POST /api/aggregation/sources/{source}/scrape - queue an on-demand scrape. */
     public function scrape(Source $source): JsonResponse
     {
         if (! $source->is_enabled || ! $source->robots_allowed) {
@@ -57,7 +57,7 @@ class SourceController
         );
     }
 
-    /** GET /api/aggregation/sources/{source}/runs — recent run history. */
+    /** GET /api/aggregation/sources/{source}/runs - recent run history. */
     public function runs(Source $source): JsonResponse
     {
         $runs = $source->runs()->latest()->limit(25)->get();

@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stream A — Jobs core (docs/BACKEND_PLAN.md §5).
+ * Stream A - Jobs core (docs/BACKEND_PLAN.md §5).
  *
  * Hubs are the three fixed top-level surfaces of the platform:
  * `zimbabwe`, `cruise-ship`, `remote`. They are seeded, not user-created, so

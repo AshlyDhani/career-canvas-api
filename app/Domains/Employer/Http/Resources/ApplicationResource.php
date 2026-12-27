@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * CONSENT CONTRACT: the applicant's contact details are NEVER auto-exposed to
  * the employer just because they applied. `candidate.contact` is populated
- * only when an accepted contact-unlock exists — the controller flags each row
+ * only when an accepted contact-unlock exists - the controller flags each row
  * via `$application->contact_unlocked`. Without that flag, contact stays null.
  *
  * @mixin Application

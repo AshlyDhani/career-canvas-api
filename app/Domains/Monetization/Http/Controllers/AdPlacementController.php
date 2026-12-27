@@ -10,13 +10,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Stream D — public ad slot feed (Module 10). The frontend fetches the live ads
+ * Stream D - public ad slot feed (Module 10). The frontend fetches the live ads
  * for a slot (optionally scoped to a hub) and renders AdSense units or banners.
  * Admin CRUD lives in Admin\AdPlacementController.
  */
 class AdPlacementController extends Controller
 {
-    /** GET /api/ad-placements?slot=&hub= — live ads, ordered by position. */
+    /** GET /api/ad-placements?slot=&hub= - live ads, ordered by position. */
     public function index(Request $request): JsonResponse
     {
         $query = AdPlacement::live()->orderBy('position');

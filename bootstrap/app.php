@@ -20,7 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // The admin's redirects and the dead-link log (SEO, Redirects). Global,
+        // so it also sees addresses no route answers.
+        $middleware->append(\App\Domains\Seo\Http\Middleware\ApplyRedirects::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Render every uncaught exception on an API request through the shared

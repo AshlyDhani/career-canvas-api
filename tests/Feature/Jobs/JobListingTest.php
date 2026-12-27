@@ -6,10 +6,11 @@ use App\Domains\Jobs\Models\Company;
 use App\Domains\Jobs\Models\Job;
 use App\Domains\Jobs\Models\Location;
 
-it('lists only published listings and wraps them in the shared envelope', function () {
+it('lists only live listings and wraps them in the shared envelope', function () {
     Job::factory()->count(3)->create();
     Job::factory()->draft()->create();
-    Job::factory()->expired()->create();
+    // Closed more than 90 days ago: no longer listed.
+    Job::factory()->expired()->create(['deadline_at' => now()->subDays(120)]);
 
     $response = $this->getJson('/api/jobs');
 
@@ -38,13 +39,23 @@ it('paginates and caps per_page', function () {
 });
 
 it('filters by category slug and by name', function () {
-    $tech = Category::factory()->create(['slug' => 'technology', 'name' => 'Technology']);
-    $finance = Category::factory()->create(['slug' => 'finance', 'name' => 'Finance']);
+    // The fixed categories are seeded by the taxonomy migration.
+    $tech = Category::where('slug', 'technology')->firstOrFail();
+    $finance = Category::where('slug', 'accounting-finance')->firstOrFail();
 
     Job::factory()->for($tech)->count(2)->create();
     Job::factory()->for($finance)->create();
 
     $this->getJson('/api/jobs?category=technology')->assertOk()->assertJsonCount(2, 'data');
+    $this->getJson('/api/jobs?category[]=Accounting %26 Finance')->assertOk()->assertJsonCount(1, 'data');
+});
+
+it('still filters by a category label from before the list was fixed', function () {
+    Job::factory()->for(Category::where('slug', 'technology')->firstOrFail())->count(2)->create();
+    Job::factory()->for(Category::where('slug', 'accounting-finance')->firstOrFail())->create();
+
+    // Old slugs and names resolve to the fixed category that absorbed them.
+    $this->getJson('/api/jobs?category=ict-technology')->assertOk()->assertJsonCount(2, 'data');
     $this->getJson('/api/jobs?category[]=Finance')->assertOk()->assertJsonCount(1, 'data');
 });
 

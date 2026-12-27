@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * A payer submitting a manual payment for confirmation. `status`, `confirmed_*`
- * are never client-settable — they are stamped server-side on admin confirmation.
+ * are never client-settable - they are stamped server-side on admin confirmation.
  */
 class StorePaymentRequest extends FormRequest
 {

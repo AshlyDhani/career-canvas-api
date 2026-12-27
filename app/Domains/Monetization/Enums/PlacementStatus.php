@@ -2,7 +2,7 @@
 
 namespace App\Domains\Monetization\Enums;
 
-/** Stream D — state of a featured/sponsored placement or contact-access purchase. */
+/** Stream D - state of a featured/sponsored placement or contact-access purchase. */
 enum PlacementStatus: string
 {
     case Pending = 'pending';     // awaiting payment confirmation
