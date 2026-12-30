@@ -85,7 +85,7 @@ class JobsController extends Controller
     /** /jobs/category/{category}: the old site-wide category page, now the local one. */
     public function legacyCategory(Request $request, string $category): RedirectResponse
     {
-        $slug = Category::query()->where('slug', $category)->exists() ? $category : CategoryTaxonomy::resolve($category);
+        $slug = CategoryTaxonomy::resolve($category);
         abort_if($slug === null, 404);
 
         return $this->moved('/'.self::DEFAULT_HUB.'/category/'.$slug, $request);

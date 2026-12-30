@@ -169,7 +169,7 @@
                 <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     @foreach ([['daily', 'Every day', 'New matches each morning', 'zap'], ['weekly', 'Once a week', 'One round-up of the week', 'calendar']] as [$value, $title, $note, $icon])
                         <label :class="frequency === '{{ $value }}' ? 'border-brand bg-brand-soft ring-1 ring-brand' : 'border-border bg-background hover:border-brand/50'"
-                               class="flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors">
+                               class="relative flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors">
                             <input type="radio" name="frequency" value="{{ $value }}" x-model="frequency" @change="saved = false" class="sr-only">
                             <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ink text-lime"><x-icon :name="$icon" class="size-4" /></span>
                             <span class="min-w-0">

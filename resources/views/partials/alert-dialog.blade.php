@@ -147,7 +147,13 @@
                     <legend class="text-sm font-semibold text-foreground">How often?</legend>
                     <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         @foreach ([['daily', 'Daily', 'Every morning there is a new match', 'zap'], ['weekly', 'Weekly', 'One round-up of the week\'s matches', 'calendar']] as [$value, $label, $hint, $icon])
-                            <label class="flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-all"
+                            {{--
+                                "relative" keeps the unseen radio inside its label. Without it the radio is
+                                placed against the whole dialog, far below the part on screen, and choosing
+                                it makes the browser scroll the dialog to it: the form slides up and out,
+                                leaving a blank panel.
+                            --}}
+                            <label class="relative flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-all"
                                    :class="frequency === '{{ $value }}' ? 'border-brand bg-brand-soft ring-1 ring-brand/30' : 'border-border hover:border-brand/40'">
                                 <input type="radio" name="alert-frequency" value="{{ $value }}" x-model="frequency" class="sr-only">
                                 <span class="flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors"

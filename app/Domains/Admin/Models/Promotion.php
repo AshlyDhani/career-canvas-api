@@ -3,6 +3,7 @@
 namespace App\Domains\Admin\Models;
 
 use App\Domains\Admin\Services\Promotions;
+use App\Domains\Admin\Support\StarterPromotions;
 use Carbon\CarbonInterface;
 use Database\Factories\Admin\PromotionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -289,12 +290,27 @@ class Promotion extends Model
 
     public function imageUrl(): ?string
     {
-        return self::publicUrl($this->image_path);
+        return self::publicUrl($this->image_path ?: $this->starterPoster()[0]);
     }
 
     public function narrowImageUrl(): ?string
     {
-        return self::publicUrl($this->narrow_image_path);
+        return self::publicUrl($this->narrow_image_path ?: $this->starterPoster()[1]);
+    }
+
+    /**
+     * The partner's own poster for a starter widget that has no picture on
+     * file: one installed before the posters were, on a database the change
+     * that sets them never reached. Without it such a widget would stand on a
+     * plain background of ours while it loads and where a browser blocks it.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function starterPoster(): array
+    {
+        return $this->kind === self::KIND_WIDGET && blank($this->image_path)
+            ? StarterPromotions::posters($this->code, $this->embed_url)
+            : [null, null];
     }
 
     /**

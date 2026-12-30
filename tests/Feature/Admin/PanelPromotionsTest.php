@@ -84,7 +84,7 @@ it('follows what each position is set to take', function () {
 
     app(AdPositions::class)->save([
         'home_top' => ['on' => true, 'show' => AdPositions::SHOW_ADSENSE],
-        'home_middle' => ['on' => true, 'show' => AdPositions::SHOW_PARTNERS],
+        'jobs_top' => ['on' => true, 'show' => AdPositions::SHOW_PARTNERS],
         'home_bottom' => ['on' => false, 'show' => AdPositions::SHOW_BOTH],
     ]);
     config(['site.ads.partner_share' => 0]);
@@ -96,15 +96,15 @@ it('follows what each position is set to take', function () {
         // AdSense only: nothing of ours goes there, not even as a stand-in.
         ->and(newPage()->fill('home_top', 'leaderboard'))->toBe(['promotion' => null, 'adsense' => true, 'rotation' => []])
         // Partners only: the share does not apply, and AdSense never shows there.
-        ->and(newPage()->choose('home_middle', 'leaderboard')?->id)->toBe($promotion->id)
-        ->and($positions->unit('home_middle', 'leaderboard'))->toBeNull()
+        ->and(newPage()->choose('jobs_top', 'leaderboard')?->id)->toBe($promotion->id)
+        ->and($positions->unit('jobs_top', 'leaderboard'))->toBeNull()
         // Off is off for both.
         ->and(newPage()->fill('home_bottom', 'leaderboard'))->toBe(['promotion' => null, 'adsense' => false, 'rotation' => []])
         ->and($positions->unit('home_bottom', 'leaderboard'))->toBeNull();
 
     // The site-wide switch removes partners too.
     config(['site.ads.enabled' => false]);
-    expect(newPage()->choose('home_middle', 'leaderboard'))->toBeNull();
+    expect(newPage()->choose('jobs_top', 'leaderboard'))->toBeNull();
 });
 
 it('only shows a promotion where its shape, position and audience fit', function () {
@@ -137,6 +137,32 @@ it('skips promotions that are off, unfinished or outside their dates', function 
     $running = Promotion::factory()->create(['starts_at' => now()->subDay(), 'ends_at' => now()->addDay()]);
 
     expect(app(Promotions::class)->live()->pluck('id')->all())->toBe([$running->id]);
+});
+
+it('gives a Trip.com search box its own poster even with no picture on file', function () {
+    // As on a database installed before the posters were: by the widget's code, else by its number in the address.
+    $byCode = Promotion::factory()->widget()->create(['code' => 'trip-flights', 'image_path' => null, 'narrow_image_path' => null]);
+    $byAddress = Promotion::factory()->widget()->create([
+        'code' => null, 'image_path' => null, 'narrow_image_path' => null,
+        'embed_url' => 'https://www.trip.com/partners/widgets/S746111?Allianceid=1&SID=2',
+        'headline' => 'Find a place to stay', 'target_url' => 'https://www.trip.com/hotels/',
+    ]);
+    $other = Promotion::factory()->widget()->create(['code' => null, 'image_path' => null, 'embed_url' => 'https://example.test/widget']);
+    $own = Promotion::factory()->widget()->create(['code' => 'trip-hotels', 'image_path' => 'images/own.jpg', 'narrow_image_path' => null]);
+
+    expect($byCode->imageUrl())->toBe('/images/partners/trip/flights-wide.jpg')
+        ->and($byCode->narrowImageUrl())->toBe('/images/partners/trip/flights-box.jpg')
+        ->and($byAddress->imageUrl())->toBe('/images/partners/trip/hotels-wide.jpg')
+        ->and($byAddress->narrowImageUrl())->toBe('/images/partners/trip/hotels-box.jpg')
+        ->and($other->imageUrl())->toBeNull()
+        // A picture an admin chose is left as it is, with no second size borrowed.
+        ->and($own->imageUrl())->toBe('/images/own.jpg')
+        ->and($own->narrowImageUrl())->toBeNull();
+
+    $html = view('partials.promotion', ['promotion' => $byAddress])->render();
+
+    expect($html)->toContain('/images/partners/trip/hotels-box.jpg')
+        ->and($html)->not->toContain('absolute left-4 top-4 font-display text-xl');
 });
 
 it('places a banner or a widget by its size', function () {
@@ -184,7 +210,7 @@ it('mixes topics down a page and never shows one twice in a row', function () {
 
     foreach (range(1, 40) as $run) {
         $page = newPage();
-        $picks = collect(['home_top', 'home_feed', 'home_middle', 'home_bottom'])->map(fn (string $position) => $page->choose($position, 'leaderboard'));
+        $picks = collect(['home_top', 'home_feed', 'jobs_top', 'home_bottom'])->map(fn (string $position) => $page->choose($position, 'leaderboard'));
         $topics = $picks->map(fn (?Promotion $promotion) => $promotion?->topic)->all();
 
         // The first three positions are the three topics, in some order.
@@ -200,7 +226,7 @@ it('mixes topics down a page and never shows one twice in a row', function () {
 it('never leaves a position empty: a promotion stands in where AdSense has it', function () {
     $first = Promotion::factory()->create(['partner' => 'Unistudy China', 'topic' => 'Scholarships']);
     $second = Promotion::factory()->create(['partner' => 'Unicaf', 'topic' => 'Scholarships']);
-    $positions = ['home_top', 'home_feed', 'home_middle', 'home_bottom'];
+    $positions = ['home_top', 'home_feed', 'jobs_top', 'home_bottom'];
 
     // Every position to partners, but only one topic to show: the first has
     // the position, and rather than run the topic twice in a row or repeat
@@ -278,7 +304,7 @@ it('gives a booked client placement its positions outright', function () {
     $page = newPage();
 
     expect($page->choose('home_top', 'leaderboard')?->id)->toBe($client->id)
-        ->and($page->choose('home_middle', 'leaderboard'))->toBeNull()
+        ->and($page->choose('jobs_top', 'leaderboard'))->toBeNull()
         // Booked into named positions, it has every one of them.
         ->and($page->choose('home_bottom', 'leaderboard')?->id)->toBe($client->id);
 
@@ -337,9 +363,9 @@ it('prints an affiliate card as a sponsored link through the click counter', fun
         ->not->toContain('apply.partner.example')
         // One promotion, so one position has it. Rather than repeat it, the rest
         // go to AdSense, where it only stands in until Google's ad loads.
-        ->and(substr_count($html, 'data-partner-slot'))->toBe(3)
-        ->and(substr_count($html, 'data-standin'))->toBe(2)
-        ->and(substr_count($html, 'class="ad-unit'))->toBe(2);
+        ->and(substr_count($html, 'data-partner-slot'))->toBe(2)
+        ->and(substr_count($html, 'data-standin'))->toBe(1)
+        ->and(substr_count($html, 'class="ad-unit'))->toBe(1);
 });
 
 it('prints our own site as a normal link, drawn as a poster', function () {
@@ -378,14 +404,14 @@ it('keeps a promotion out of the positions it is kept out of', function () {
     $poster = Promotion::factory()->image()->create(['partner' => 'Unicaf', 'width' => 800, 'height' => 419, 'not_positions' => ['home_top']]);
 
     expect($poster->fits('home_top', 'leaderboard'))->toBeFalse()
-        ->and($poster->fits('home_middle', 'leaderboard'))->toBeTrue();
+        ->and($poster->fits('jobs_top', 'leaderboard'))->toBeTrue();
 
     // Never there, however often the page is made: with nothing else to show, AdSense has the position.
     foreach (range(1, 20) as $run) {
         $page = newPage();
 
         expect($page->fill('home_top', 'leaderboard')['promotion'])->toBeNull()
-            ->and($page->fill('home_middle', 'leaderboard')['promotion']->id)->toBe($poster->id);
+            ->and($page->fill('jobs_top', 'leaderboard')['promotion']->id)->toBe($poster->id);
     }
 
     $html = $this->get('/')->assertOk()->getContent();
@@ -485,7 +511,7 @@ it('lets a partner with several posters take turns in one position, three at mos
 
     foreach (range(1, 20) as $run) {
         $page = newPage();
-        $slots = collect(['home_top', 'home_feed', 'home_middle'])->map(fn (string $position) => $page->fill($position, 'leaderboard'));
+        $slots = collect(['home_top', 'home_feed', 'jobs_top'])->map(fn (string $position) => $page->fill($position, 'leaderboard'));
         $of = fn (string $partner) => $slots->filter(fn (array $slot) => $slot['promotion']->partner === $partner)->values();
 
         // Three of the four posters share the partner's first position, the chosen one first, none twice.
@@ -591,7 +617,7 @@ it('prints a banner in both its sizes, and a widget as a box the browser fills',
         'target_url' => 'https://partner.example/flights?partner=1',
         'image_path' => 'images/partners/trip/flights-wide.jpg',
         'narrow_image_path' => 'images/partners/trip/flights-box.jpg',
-        'positions' => ['home_middle'],
+        'positions' => ['home_bottom'],
     ]);
 
     $html = $this->get('/')->assertOk()->getContent();
@@ -764,7 +790,7 @@ it('installs the starter set once and leaves edited ones alone', function () {
     expect(Promotion::whereNotNull('not_positions')->pluck('partner')->unique()->all())->toBe(['Unicaf'])
         ->and(Promotion::where('partner', 'Unicaf')->get()->every(fn (Promotion $promotion) => $promotion->not_positions === ['home_top']
             && ! $promotion->fits('home_top', 'leaderboard')))->toBeTrue()
-        ->and(Promotion::where('code', 'unicaf-million')->first()->fits('home_middle', 'leaderboard'))->toBeTrue();
+        ->and(Promotion::where('code', 'unicaf-million')->first()->fits('jobs_top', 'leaderboard'))->toBeTrue();
 
     // Every picture they use is in the banner library that ships with the site.
     Promotion::all()->flatMap(fn (Promotion $promotion) => array_filter([$promotion->image_path, $promotion->narrow_image_path]))
@@ -926,11 +952,11 @@ it('sets the partner share and what each position takes on the Advertising page'
         ->fillForm([
             'partner_share' => 0,
             'positions.home_top.show' => AdPositions::SHOW_PARTNERS,
-            'positions.home_middle.show' => AdPositions::SHOW_ADSENSE,
+            'positions.home_bottom.show' => AdPositions::SHOW_ADSENSE,
         ])
         ->call('save')
         ->assertHasNoFormErrors()
-        ->assertFormSet(['partner_share' => '0', 'positions.home_top.show' => AdPositions::SHOW_PARTNERS, 'positions.home_middle.show' => AdPositions::SHOW_ADSENSE]);
+        ->assertFormSet(['partner_share' => '0', 'positions.home_top.show' => AdPositions::SHOW_PARTNERS, 'positions.home_bottom.show' => AdPositions::SHOW_ADSENSE]);
 
     // As the next request's boot would apply it.
     app(SiteSettings::class)->forget();
@@ -941,12 +967,11 @@ it('sets the partner share and what each position takes on the Advertising page'
 
     $html = $this->get('/')->assertOk()->getContent();
 
-    // Share 0: the position kept for partners has the promotion, the one kept
-    // for AdSense has only its unit, and in the shared one the promotion
-    // stands in for the unit.
-    expect(substr_count($html, 'data-partner-slot="'.$promotion->id.'"'))->toBe(2)
-        ->and(substr_count($html, 'data-standin'))->toBe(1)
-        ->and(substr_count($html, 'class="ad-unit'))->toBe(2);
+    // Share 0: the position kept for partners has the promotion, and the one
+    // kept for AdSense has only its unit, with nothing standing in.
+    expect(substr_count($html, 'data-partner-slot="'.$promotion->id.'"'))->toBe(1)
+        ->and(substr_count($html, 'data-standin'))->toBe(0)
+        ->and(substr_count($html, 'class="ad-unit'))->toBe(1);
 
     Livewire::test(ManageAds::class)
         ->fillForm(['partner_share' => 150])

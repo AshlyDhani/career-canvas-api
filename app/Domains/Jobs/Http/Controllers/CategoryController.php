@@ -4,6 +4,7 @@ namespace App\Domains\Jobs\Http\Controllers;
 
 use App\Domains\Jobs\Http\Resources\CategoryResource;
 use App\Domains\Jobs\Models\Category;
+use App\Domains\Jobs\Support\CategoryTaxonomy;
 use App\Domains\Shared\Http\Controllers\Controller;
 use App\Domains\Shared\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,7 @@ class CategoryController extends Controller
     public function index(): JsonResponse
     {
         $categories = Category::query()
+            ->whereIn('slug', CategoryTaxonomy::slugs())
             ->withCount(['jobs' => fn ($q) => $q->published()])
             ->orderBy('position')
             ->orderBy('name')

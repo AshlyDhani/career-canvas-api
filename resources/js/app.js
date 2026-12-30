@@ -544,18 +544,35 @@ const fitFrame = (box) => {
 
     return size;
 };
+// Whether a browser lets a widget's address through at all. A blocker that
+// stops the frame (Brave's Shields stop one of Trip.com's addresses) refuses
+// this too, and a refused frame still fires "load", on a blank panel. Asked
+// once for each address, headers only, so the partner counts no second view.
+const reached = new Map();
+const reachable = (src) => {
+    if (!reached.has(src)) {
+        reached.set(src, null);
+        fetch(src, { method: 'HEAD', mode: 'no-cors', credentials: 'omit', cache: 'no-store' }).then(
+            () => reached.set(src, true),
+            () => reached.set(src, false),
+        );
+    }
+
+    return reached.get(src);
+};
+// How long a widget gets, after its page has arrived, to build its search box.
+const DRAWS_IN = 2000;
 // The frame itself is made when the box is near the viewport, over the advert
-// the page printed in the box, and stays unseen until the widget has really
-// drawn. "load" does not say that: it only says the widget's page arrived,
-// and that page is a blank panel until its script has built the search box,
-// which on some browsers and connections never happens. What can be read from
-// outside is how many frames the widget has made inside itself: none while it
-// is blank, one or more once it has built itself (true of every Trip.com
-// widget). So the frame is shown when it has loaded and has a frame inside.
-// Until then, and for good when that does not happen within half a minute or
-// a blocker stops it, the advert underneath is what the visitor sees: the
-// position is never a blank box. A widget that gave no such sign would simply
-// never replace the advert.
+// the page printed in the box, and stays unseen until the widget has drawn.
+// The page cannot look inside it, so it goes by what it can see: the widget's
+// page has arrived ("load"), the browser lets its address through (above), and
+// it has had a moment to build its search box, which takes a second or two.
+// A frame the widget has made inside itself says the same sooner, but cannot
+// be the test: a widget often makes none, or drops it, on a later visit, and
+// a widget that had drawn was left hidden for good. Until the frame is shown,
+// and for good when a blocker refuses it or it has not arrived within half a
+// minute, the advert underneath is what the visitor sees: the position is
+// never a blank box.
 const fillFrame = (box) => {
     if (box.dataset.filled || !fitFrame(box)) {
         return false;
@@ -567,8 +584,13 @@ const fillFrame = (box) => {
     frame.allow = 'payment';
     let from = null;
     let since = 0;
-    let loaded = false;
-    frame.addEventListener('load', () => (loaded = true));
+    // Which address has arrived, and when: a frame refitted to its other size loads again.
+    let arrived = null;
+    let arrivedAt = 0;
+    frame.addEventListener('load', () => {
+        arrived = frame.dataset.from || null;
+        arrivedAt = Date.now();
+    });
     box.appendChild(frame);
     fitFrame(box);
     const watch = setInterval(() => {
@@ -581,24 +603,26 @@ const fillFrame = (box) => {
         if (frame.dataset.from !== from) {
             from = frame.dataset.from;
             since = Date.now();
-            loaded = false;
 
             return;
         }
         if (frame.dataset.ready === '1') {
             return;
         }
-        let built = false;
+        const loaded = arrived === from;
+        const open = reachable(from);
+        let inside = false;
         try {
-            built = loaded && frame.contentWindow.length > 0;
+            inside = frame.contentWindow.length > 0;
         } catch {
-            built = false;
+            inside = false;
         }
-        if (built) {
+        if (loaded && (inside || (open && Date.now() - arrivedAt > DRAWS_IN))) {
             frame.dataset.ready = '1';
             frame.style.opacity = '1';
             frame.style.pointerEvents = 'auto';
-        } else if (Date.now() - since > 30000) {
+        } else if (open === false || Date.now() - since > 30000) {
+            // Refused by a blocker, or never arrived: the advert underneath stays.
             clearInterval(watch);
             frame.remove();
         }

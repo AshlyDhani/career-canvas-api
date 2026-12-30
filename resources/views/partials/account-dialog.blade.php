@@ -30,7 +30,7 @@
                     <fieldset class="flex gap-2" :disabled="pending">
                         <legend class="sr-only">Account type</legend>
                         <template x-for="option in [{ value: 'candidate', label: 'I\'m job hunting' }, { value: 'employer', label: 'I\'m hiring' }]" :key="option.value">
-                            <label class="flex-1 cursor-pointer rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors"
+                            <label class="relative flex-1 cursor-pointer rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors"
                                    :class="role === option.value ? 'border-brand bg-brand-soft text-brand' : 'border-border text-muted-foreground hover:border-brand/40'">
                                 <input type="radio" name="account-role" :value="option.value" x-model="role" class="sr-only">
                                 <span x-text="option.label"></span>

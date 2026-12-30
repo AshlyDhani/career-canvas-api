@@ -36,7 +36,7 @@ it('prints the popup on the pages people read, with the days the cookie lasts', 
 });
 
 it('offers alerts for the category of the job being read', function () {
-    $category = Category::factory()->create(['slug' => 'prompt-test-field', 'name' => 'Prompt Test Field']);
+    $category = Category::where('slug', 'security')->firstOrFail();
     $job = Job::factory()->create([
         'hub_id' => $this->hub->id,
         'category_id' => $category->id,
@@ -47,8 +47,8 @@ it('offers alerts for the category of the job being read', function () {
     ]);
 
     $this->get('/jobs/'.$job->slug)->assertOk()
-        ->assertSee('New Prompt Test Field jobs, sent to you')
-        ->assertSee('\u0022categories\u0022:[\u0022prompt-test-field\u0022]', false)
+        ->assertSee('New Security jobs, sent to you')
+        ->assertSee('\u0022categories\u0022:[\u0022security\u0022]', false)
         ->assertSee('\u0022hubs\u0022:[\u0022zimbabwe\u0022]', false);
 });
 

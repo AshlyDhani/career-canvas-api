@@ -247,10 +247,6 @@
     </div>
 </section>
 
-<div class="bg-[#f4f3ef] pb-14">
-    <div class="mx-auto max-w-7xl px-6"><x-ad-slot variant="leaderboard" position="home_middle" /></div>
-</div>
-
 {{-- Browse: categories / regions / employers --}}
 @if ($categories->isNotEmpty() || $locations->isNotEmpty() || $employers->isNotEmpty())
 <section class="bg-background py-16" aria-label="Browse jobs" x-data="{ tab: 'categories' }">

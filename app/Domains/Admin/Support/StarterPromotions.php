@@ -48,6 +48,34 @@ final class StarterPromotions
         'trip-flights-tall' => ['images/partners/trip/flights-tall.jpg', null],
     ];
 
+    /** The same search boxes by Trip.com's own number for the wide one, as it is in the address. */
+    private const TRIP_WIDGETS = [
+        'S746132' => 'trip-flights',
+        'S746111' => 'trip-hotels',
+        'S22759907' => 'trip-flights-tall',
+    ];
+
+    /**
+     * The posters of a Trip.com search box, the wide one and the box: by its
+     * code, else by the widget number in its address.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    public static function posters(?string $code, ?string $address): array
+    {
+        if (! isset(self::TRIP_POSTERS[(string) $code])) {
+            $code = null;
+
+            foreach (self::TRIP_WIDGETS as $number => $its) {
+                if (preg_match('#trip\.com/partners/\w+/'.$number.'\b#', (string) $address) === 1) {
+                    $code = $its;
+                }
+            }
+        }
+
+        return self::TRIP_POSTERS[(string) $code] ?? [null, null];
+    }
+
     /**
      * What else our own cards say: a card takes turns through three looks in
      * a position, with a different headline each time. By code.

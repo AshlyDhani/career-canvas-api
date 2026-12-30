@@ -64,9 +64,9 @@
         one, else the nearest scaled down whole. The height kept here is a
         first guess, so the page moves as little as possible. The frame is
         made when the box is near the viewport, on top of the poster below,
-        and is only shown once the widget has really drawn itself: a frame
-        can load and stay a blank panel. Until then, and for good if it
-        never draws or a blocker stops it, the poster below is the advert:
+        and is shown once the widget's page has arrived and had a moment to
+        draw. Until then, and for good if it never arrives or a blocker
+        stops it, the poster below is the advert:
         the partner's own artwork (its photo and logo) at the widget's size,
         with a button, so the position looks the same either way.
     --}}

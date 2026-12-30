@@ -3,6 +3,7 @@
 namespace App\Domains\Jobs\Models;
 
 use App\Domains\Employer\Models\EmployerProfile;
+use App\Domains\Jobs\Support\CompanyName;
 use Database\Factories\Jobs\CompanyFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -78,6 +79,39 @@ class Company extends Model
 
         return self::where('slug', $slug)->first()
             ?? CompanyAlias::where('slug', $slug)->first()?->company;
+    }
+
+    /**
+     * The company a name belongs to, however a source spells it: by its
+     * address, an address it had before a merge, or the same name with or
+     * without "The", a legal ending or its short name in brackets
+     * (CompanyName::key). Null when there is none yet.
+     */
+    public static function findByName(?string $name): ?self
+    {
+        $name = CompanyName::clean($name);
+
+        if ($name === '') {
+            return null;
+        }
+
+        if ($found = self::findBySlugOrAlias(Str::slug($name))) {
+            return $found;
+        }
+
+        $key = CompanyName::key($name);
+        $base = Str::slug($key);
+
+        if ($base === '') {
+            return null;
+        }
+
+        $found = self::query()
+            ->where(fn ($q) => $q->whereIn('slug', [$base, 'the-'.$base])->orWhere('slug', 'like', $base.'-%')->orWhere('slug', 'like', 'the-'.$base.'-%'))
+            ->orderBy('id')->limit(50)->get()
+            ->first(fn (self $company) => CompanyName::key($company->name) === $key);
+
+        return $found ?? self::findBySlugOrAlias($base);
     }
 
     /** A page address no company has, and none had before a merge. */

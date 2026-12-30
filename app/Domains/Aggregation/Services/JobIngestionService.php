@@ -13,7 +13,9 @@ use App\Domains\Jobs\Models\Hub;
 use App\Domains\Jobs\Models\Job;
 use App\Domains\Jobs\Models\Location;
 use App\Domains\Jobs\Services\CategoryAssigner;
+use App\Domains\Jobs\Support\CompanyName;
 use App\Domains\Jobs\Support\PublicSector;
+use App\Support\SafeHtml;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -35,19 +37,39 @@ use Illuminate\Support\Str;
  * row (dedup), and A2 can NEVER overwrite a Direct/employer-posted listing,
  * because those slugs never carry the suffix. A2 only ever creates or updates
  * rows it created.
+ *
+ * Sources do not spell alike, so the fingerprint alone lets one vacancy in
+ * twice: one board names the employer, the next does not. Before a new row is
+ * made the listing is therefore compared with the ones already there
+ * (DuplicateListings). A copy makes no row: it only fills in what the first
+ * one was missing, such as the employer's name.
  */
 class JobIngestionService
 {
-    public function __construct(private readonly CategoryAssigner $categories) {}
+    public function __construct(
+        private readonly CategoryAssigner $categories,
+        private readonly DuplicateListings $duplicates,
+        private readonly KnownEmployers $employers,
+    ) {}
 
     /**
      * Create or update a job_listing from a normalized item + its source.
+     * `duplicate` says the item is another source's copy of a listing already
+     * on the site: `job` is then that listing, and no row was made for the copy.
      *
-     * @return array{job: Job, created: bool}
+     * @return array{job: Job, created: bool, duplicate: bool}
      */
     public function upsert(Source $source, NormalizedListing $listing): array
     {
         $hub = $this->resolveHub($source->hub_slug);
+        // The address this listing has if it came in before names were tidied.
+        $oldSlug = $this->slugFor($listing, $listing->fingerprint());
+        // Sources send names escaped ("Baker&#039;s Inn"): they are stored as text.
+        $listing = $listing->with([
+            'title' => SafeHtml::line($listing->title),
+            'company' => filled($listing->company) ? SafeHtml::line($listing->company) : null,
+            'location' => filled($listing->location) ? SafeHtml::line($listing->location) : null,
+        ]);
         // A job board is the SOURCE of a listing, never its employer. An employer's
         // own careers site (`config.employer_site`) is both, so its name stays.
         $employerSite = (bool) (((array) $source->config)['employer_site'] ?? false);
@@ -61,7 +83,10 @@ class JobIngestionService
             $companyName = CompanyNameExtractor::extract($listing->title, $listing->description, $source->hub_slug, $source->name);
         }
 
-        $company = $this->resolveCompany($companyName, $listing->logoUrl);
+        // Still none: an employer already on the site whose name heads the advert.
+        $company = blank($companyName)
+            ? $this->employers->heading($listing->description, $source->name)
+            : $this->resolveCompany($companyName, $listing->logoUrl);
 
         // A government portal or council site (`config.public_sector`): its
         // employers are filed as public sector, which gives one without a logo
@@ -77,8 +102,29 @@ class JobIngestionService
         $fingerprint = $listing->fingerprint();
         $slug = $this->slugFor($listing, $fingerprint);
 
-        $existing = Job::where('slug', $slug)->first();
+        $existing = Job::where('slug', $slug)->first() ?? ($oldSlug !== $slug ? Job::where('slug', $oldSlug)->first() : null);
+        $slug = $existing?->slug ?? $slug;
         $created = $existing === null;
+
+        if ($created) {
+            $twin = $this->duplicates->twinOf($hub->id, $listing->title, $company?->name, $listing->location, $listing->description);
+
+            if ($twin !== null) {
+                $this->duplicates->fillGaps($twin, [
+                    'company_id' => $company?->id,
+                    'location_id' => $location?->id,
+                    'location_label' => $listing->location,
+                    'employment_type' => EmploymentType::fromLabel($listing->employmentType)?->value,
+                    'salary_display' => $listing->salaryDisplay,
+                    'flyer_url' => self::cleanImageUrl($listing->flyerUrl),
+                ]);
+
+                return ['job' => $twin, 'created' => false, 'duplicate' => true];
+            }
+
+            // An address that forwarded to a listing since deleted is this one's again.
+            $this->duplicates->reclaim($slug);
+        }
 
         // A feed with no dates must not make a job look brand new on every
         // re-scrape: keep the first-seen time once we have one.
@@ -88,7 +134,8 @@ class JobIngestionService
             ['slug' => $slug],
             [
                 'hub_id' => $hub->id,
-                'company_id' => $company?->id,
+                // What another source's copy filled in stays when this one has no value for it.
+                'company_id' => $company?->id ?? $existing?->company_id,
                 // A category an admin set by hand survives the next scrape.
                 'category_id' => $existing?->category_locked && $existing->category_id !== null ? $existing->category_id : $category->id,
                 'source_category' => filled($listing->category) ? Str::limit(trim((string) $listing->category), 250, '') : null,
@@ -97,9 +144,9 @@ class JobIngestionService
                 'description' => $listing->description,
                 'location_label' => $listing->location,
                 'is_remote' => $source->hub_slug === 'remote',
-                'employment_type' => EmploymentType::fromLabel($listing->employmentType)?->value,
+                'employment_type' => EmploymentType::fromLabel($listing->employmentType)?->value ?? $existing?->getRawOriginal('employment_type'),
                 'work_mode' => $source->hub_slug === 'remote' ? WorkMode::Remote->value : WorkMode::OnSite->value,
-                'salary_display' => $listing->salaryDisplay,
+                'salary_display' => $listing->salaryDisplay ?? $existing?->salary_display,
                 'salary_currency' => $source->default_currency,
                 // Unknown pay is unknown, not "competitive".
                 'salary_is_competitive' => false,
@@ -107,7 +154,7 @@ class JobIngestionService
                 'source_name' => $source->name,
                 'source_url' => $listing->url,
                 'apply_url' => $listing->applyUrl ?? $listing->url,
-                'flyer_url' => self::cleanImageUrl($listing->flyerUrl),
+                'flyer_url' => self::cleanImageUrl($listing->flyerUrl) ?? $existing?->flyer_url,
                 // Closed is a manual take-down (admin panel); a re-scrape must not undo it.
                 'status' => $existing?->status === JobStatus::Closed ? JobStatus::Closed->value : JobStatus::Published->value,
                 'published_at' => $publishedAt,
@@ -131,7 +178,11 @@ class JobIngestionService
         // Rebuild the denormalized search haystack via A's own model method.
         $job->refreshSearchDocument();
 
-        return ['job' => $job, 'created' => $created];
+        if ($created) {
+            $this->duplicates->remember($job);
+        }
+
+        return ['job' => $job, 'created' => $created, 'duplicate' => false];
     }
 
     private function resolveHub(string $hubSlug): Hub
@@ -144,7 +195,7 @@ class JobIngestionService
 
     private function resolveCompany(?string $name, ?string $logoUrl = null): ?Company
     {
-        $name = trim((string) $name);
+        $name = CompanyName::clean($name);
 
         if ($name === '') {
             return null;
@@ -152,13 +203,18 @@ class JobIngestionService
 
         // A name that was merged into another company (CompanyMerger) is filed
         // with the survivor instead of bringing the duplicate back.
-        $company = Company::findBySlugOrAlias(Str::slug($name)) ?? Company::firstOrCreate(
+        // So is one a source spells another way ("The ... (RCZ)", "... (Pvt) Ltd").
+        $company = Company::findByName($name) ?? Company::firstOrCreate(
             ['slug' => Str::slug($name)],
             [
                 'name' => $name,
                 'logo' => Str::upper(Str::substr($name, 0, 2)),
             ],
         );
+
+        if ($company->wasRecentlyCreated) {
+            $this->employers->remember($company);
+        }
 
         // Pick up the employer's real logo as soon as any source shows one,
         // unless the employer runs the page themselves: then theirs stays.

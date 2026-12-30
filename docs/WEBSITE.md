@@ -171,19 +171,24 @@ per page render, what a position shows:
   browser fits it to its position: the wide version where there is room for
   it (at 85% or more), else the narrow one, else the nearest one scaled down
   whole. A widget position has no side padding, so a narrow sidebar still
-  has room. The frame stays unseen until the widget has really drawn. A
-  frame's "load" does not say that: Trip.com's page can arrive and stay a
-  blank panel (seen on slow connections and in some browsers), and Brave
-  blocks one of its addresses outright (`/partners/ad/`). What the page can
-  read is whether the widget has made a frame of its own inside itself, which
-  every Trip.com widget does once it has built its search box, so the frame
-  is shown only then (`fillFrame` in `resources/js/app.js`). Until then, and
-  for good if that has not happened within half a minute, the position shows
+  has room. The frame stays unseen until the widget has drawn. The page
+  cannot look inside a partner's frame, so it goes by three things it can
+  see (`fillFrame` in `resources/js/app.js`): the widget's page has arrived
+  ("load"), the browser lets its address through (asked once, headers only:
+  a blocker that stops the frame refuses this too, and Brave has been seen
+  to block `/partners/ad/`), and two seconds have passed for the widget to
+  build its search box. A frame the widget makes inside itself shows it
+  sooner, but is not the test: it was, and a widget often makes none on a
+  later visit, so widgets that had drawn stayed hidden. Until then, and
+  for good if a blocker refuses it or it has not arrived within half a minute, the position shows
   the partner's own poster at the widget's size (Trip.com's photo and logo
   for that search box, `public/images/partners/trip/`, the "Picture" and
   "Second size" of the promotion) with the button over it, a normal
   affiliate link. So a Trip.com position shows Trip.com's artwork whether or
-  not the search box loads, and nothing moves when it does. A widget with no
+  not the search box loads, and nothing moves when it does. A Trip.com
+  search box with no picture on file still gets its poster
+  (`StarterPromotions::posters`, by its code or the widget number in its
+  address), never a plain background. A widget with no
   poster on file gets the partner's name on a background of ours. A partner
   whose widget gives no such sign would simply never replace the poster.
 - **No advert size in a picture's attributes.** Ad blockers hide pictures by
@@ -384,6 +389,9 @@ signed-in company's rows and every candidate screen to the signed-in person's.
   page answers with a 301 and a later advert under the old name is filed with
   the company that was kept instead of bringing the duplicate back. A company
   an employer manages keeps its own logo when a scraped advert shows another.
+  Companies listed from adverts under two spellings of one name are merged
+  without anyone asking, every hour (`companies:merge-duplicates`, see
+  docs/AGGREGATION.md); the button is for names that are only alike.
 - **Excel**: jobs and applicants import from and export to `.xlsx` or CSV
   (`App\Support\Spreadsheet`, `ApplicantSheet`, `JobPostSheet`). `.xlsx` needs
   PHP's `zip` extension; without it exports are CSV and an `.xlsx` upload is

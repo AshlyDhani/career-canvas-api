@@ -53,7 +53,6 @@ class AdPositions
     public const POSITIONS = [
         'home_top' => ['Home page', 'Under the hero, above the latest jobs', 'leaderboard'],
         'home_feed' => ['Home page', 'Inside the latest jobs, after the first rows', 'leaderboard'],
-        'home_middle' => ['Home page', 'Under the latest jobs, above the browse tabs', 'leaderboard'],
         'home_bottom' => ['Home page', 'Above the footer', 'leaderboard'],
 
         'jobs_top' => ['Jobs listing', 'Under the hero', 'leaderboard'],

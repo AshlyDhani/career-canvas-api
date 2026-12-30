@@ -7,6 +7,7 @@ use App\Domains\Jobs\Models\Company;
 use App\Domains\Jobs\Models\Hub;
 use App\Domains\Jobs\Models\Job;
 use App\Domains\Jobs\Models\Location;
+use App\Domains\Jobs\Support\CategoryTaxonomy;
 use App\Domains\Seo\Support\Hubs;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -31,13 +32,17 @@ final class SiteData
     }
 
     /**
-     * Every category, in its fixed order, with live counts.
+     * Every category, in its fixed order, with live counts. Only the fixed
+     * list: a row outside it (left by an old copy of the code, say) is never
+     * shown or offered as a choice, and is cleared away on the schedule
+     * (CategoryAssigner::retireLegacy).
      *
      * @return Collection<int, Category>
      */
     public function categories(): Collection
     {
         return $this->memo['categories'] ??= Category::query()
+            ->whereIn('slug', CategoryTaxonomy::slugs())
             ->withCount(['jobs' => fn ($q) => $q->published()])
             ->orderBy('position')
             ->orderBy('name')

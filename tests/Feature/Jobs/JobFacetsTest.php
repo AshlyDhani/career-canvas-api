@@ -28,7 +28,7 @@ it('shows a single hub', function () {
 });
 
 it('lists categories with counts of published jobs only', function () {
-    $tech = Category::factory()->create(['name' => 'Technology']);
+    $tech = Category::where('slug', 'technology')->firstOrFail();
     Job::factory()->for($tech)->count(2)->create();
     Job::factory()->for($tech)->draft()->create(); // excluded from the count
 

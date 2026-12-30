@@ -135,6 +135,38 @@ it('merges duplicate legacy categories into the fixed list and deletes them', fu
     expect($d->fresh()->search_document)->toContain('Accounting & Finance');
 });
 
+it('never shows a category outside the fixed list, and clears it away on the schedule', function () {
+    // As left on the live site by a copy of the old code: a source's own label made into a category.
+    $old = Category::factory()->create(['name' => 'ICT & Technology', 'slug' => 'ict-technology']);
+    $inOld = Job::factory()->create(['title' => 'IT Graduate Trainee', 'category_id' => $old->id, 'source_category' => 'ICT & Technology']);
+    // Filed there by hand: its category is going, so it is read again too.
+    $locked = Job::factory()->create(['title' => 'Registered Nurse', 'category_id' => $old->id, 'category_locked' => true]);
+    $elsewhere = Job::factory()->create(['title' => 'Accounts Clerk', 'category_id' => Category::where('slug', 'legal')->value('id'), 'category_locked' => true]);
+
+    // Until it is cleared: not on the pages, not in the API, not a choice in the alerts dialog.
+    expect(app(\App\Domains\Web\Support\SiteData::class)->categories()->pluck('slug')->all())->toBe(CategoryTaxonomy::slugs());
+    expect(collect($this->getJson('/api/categories')->assertOk()->json('data'))->pluck('slug')->all())->not->toContain('ict-technology');
+    $this->get('/categories')->assertOk()->assertDontSee('ICT &amp; Technology', false);
+    // The old site-wide address goes to the category that replaced it, though the old row is still there.
+    $this->get('/jobs/category/ict-technology')->assertRedirect('/zimbabwe/category/technology');
+
+    $task = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        ->first(fn ($event) => $event->description === 'jobs:retire-legacy-categories');
+    expect($task)->not->toBeNull();
+    $task->run(app());
+
+    expect(Category::where('slug', 'ict-technology')->exists())->toBeFalse()
+        ->and($inOld->fresh()->category->slug)->toBe('technology')
+        ->and($locked->fresh()->category->slug)->toBe('healthcare-medical')
+        // A listing filed by hand under a fixed category is not touched.
+        ->and($elsewhere->fresh()->category->slug)->toBe('legal')
+        ->and($elsewhere->fresh()->category_locked)->toBeTrue()
+        ->and(app(\App\Domains\Jobs\Services\CategoryAssigner::class)->retireLegacy())->toBe(['moved' => 0, 'removed' => 0]);
+
+    // With the row gone, its hub address moves to the fixed category as well.
+    $this->get('/zimbabwe/category/ict-technology')->assertRedirect('/zimbabwe/category/technology');
+});
+
 it('settles: a second run moves nothing', function () {
     $legacy = Category::factory()->create(['name' => 'Engineering Jobs', 'slug' => 'engineering-jobs']);
     Job::factory()->count(3)->create(['category_id' => $legacy->id]);

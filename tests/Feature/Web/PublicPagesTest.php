@@ -22,7 +22,8 @@ beforeEach(function () {
     config(['site.page_cache_ttl' => 0]);
 
     $this->hub = Hub::factory()->create(['slug' => 'zimbabwe', 'name' => 'Zimbabwe']);
-    $this->category = Category::factory()->create(['slug' => 'web-test-category', 'name' => 'Web Test Category']);
+    // One of the fixed categories: a page lists and links no other.
+    $this->category = Category::where('slug', 'legal')->firstOrFail();
     $this->location = Location::factory()->create(['slug' => 'harare', 'name' => 'Harare']);
     $this->company = Company::factory()->create(['slug' => 'acme-zw', 'name' => 'Acme Zimbabwe']);
 });
@@ -121,13 +122,13 @@ it('renders hub, category and location pages', function () {
     webJob(['title' => 'Hub Listed Role']);
 
     $this->get('/zimbabwe')->assertOk()->assertSee('Hub Listed Role');
-    $this->get('/zimbabwe/category/web-test-category')->assertOk()->assertSee('Hub Listed Role')->assertSee('Web Test Category jobs in Zimbabwe');
+    $this->get('/zimbabwe/category/legal')->assertOk()->assertSee('Hub Listed Role')->assertSee('Legal jobs in Zimbabwe');
     $this->get('/zimbabwe/location/harare')->assertOk()->assertSee('Hub Listed Role')->assertSee('Jobs in Harare');
-    $this->get('/not-a-hub/category/web-test-category')->assertNotFound();
+    $this->get('/not-a-hub/category/legal')->assertNotFound();
 });
 
 it('marks an empty category page noindex', function () {
-    $this->get('/zimbabwe/category/web-test-category')->assertOk()->assertSee('noindex, follow', false);
+    $this->get('/zimbabwe/category/legal')->assertOk()->assertSee('noindex, follow', false);
 });
 
 it('gives every listing one address and sends the other shapes to it', function () {
@@ -140,14 +141,14 @@ it('gives every listing one address and sends the other shapes to it', function 
     $this->get('/remote?hub=remote')->assertRedirect('/remote')->assertStatus(301);
 
     // So does a single category, or else a single town.
-    $this->get('/jobs?category=web-test-category')->assertRedirect('/zimbabwe/category/web-test-category')->assertStatus(301);
+    $this->get('/jobs?category=legal')->assertRedirect('/zimbabwe/category/legal')->assertStatus(301);
     $this->get('/zimbabwe?location=harare&type=Full-time')->assertRedirect('/zimbabwe/location/harare?type=Full-time')->assertStatus(301);
-    $this->get('/zimbabwe/location/harare?category=web-test-category')
-        ->assertRedirect('/zimbabwe/category/web-test-category?location=harare')->assertStatus(301);
-    $this->get('/remote/category/web-test-category?hub=all')->assertRedirect('/jobs?hub=all&category=web-test-category');
+    $this->get('/zimbabwe/location/harare?category=legal')
+        ->assertRedirect('/zimbabwe/category/legal?location=harare')->assertStatus(301);
+    $this->get('/remote/category/legal?hub=all')->assertRedirect('/jobs?hub=all&category=legal');
 
     // The old site-wide category and town pages are the hub's pages now.
-    $this->get('/jobs/category/web-test-category')->assertRedirect('/zimbabwe/category/web-test-category')->assertStatus(301);
+    $this->get('/jobs/category/legal')->assertRedirect('/zimbabwe/category/legal')->assertStatus(301);
     $this->get('/jobs/location/harare?page=2')->assertRedirect('/zimbabwe/location/harare?page=2')->assertStatus(301);
     $this->get('/jobs/location/atlantis')->assertNotFound();
 });
@@ -165,10 +166,10 @@ it('indexes hub, category and town pages and nothing filtered', function () {
     $this->get('/zimbabwe')->assertOk()
         ->assertSee('<link rel="canonical" href="https://jobs.test/zimbabwe">', false)
         ->assertSee('"name":"Zimbabwe jobs","item":"https://jobs.test/zimbabwe"', false);
-    $this->get('/zimbabwe/category/web-test-category')->assertOk()
-        ->assertSee('<link rel="canonical" href="https://jobs.test/zimbabwe/category/web-test-category">', false)
+    $this->get('/zimbabwe/category/legal')->assertOk()
+        ->assertSee('<link rel="canonical" href="https://jobs.test/zimbabwe/category/legal">', false)
         ->assertSee('content="index, follow"', false)
-        ->assertSee('"position":3,"name":"Web Test Category","item":"https://jobs.test/zimbabwe/category/web-test-category"', false);
+        ->assertSee('"position":3,"name":"Legal","item":"https://jobs.test/zimbabwe/category/legal"', false);
 
     // Later pages are their own page.
     $this->get('/zimbabwe?page=2')->assertOk()
@@ -176,7 +177,7 @@ it('indexes hub, category and town pages and nothing filtered', function () {
         ->assertSee('Jobs in Zimbabwe - Page 2 |', false);
 
     // A search or an extra filter is never indexed, and names no canonical.
-    foreach (['/zimbabwe?q=Indexed', '/zimbabwe/category/web-test-category?type=Full-time', '/jobs?hub=all'] as $url) {
+    foreach (['/zimbabwe?q=Indexed', '/zimbabwe/category/legal?type=Full-time', '/jobs?hub=all'] as $url) {
         $this->get($url)->assertOk()
             ->assertSee('content="noindex, follow"', false)
             ->assertDontSee('rel="canonical"', false);
@@ -188,15 +189,15 @@ it('shows the listing with breadcrumbs, hub tabs that keep the filters, and an a
     webJob(['title' => 'Local Auditor']);
     webJob(['title' => 'Remote Auditor', 'hub_id' => $remote->id]);
 
-    $html = $this->get('/zimbabwe/category/web-test-category?q=Auditor')->assertOk()
+    $html = $this->get('/zimbabwe/category/legal?q=Auditor')->assertOk()
         ->assertSee('aria-label="Breadcrumb"', false)
         ->assertSee('Local Auditor')
         ->assertDontSee('Remote Auditor')
         ->getContent();
 
     // The other hub's tab carries the search and the category across.
-    expect($html)->toContain('href="/remote/category/web-test-category?q=Auditor"')
-        ->toContain('href="/jobs?hub=all&amp;q=Auditor&amp;category=web-test-category"')
+    expect($html)->toContain('href="/remote/category/legal?q=Auditor"')
+        ->toContain('href="/jobs?hub=all&amp;q=Auditor&amp;category=legal"')
         // Removing the category chip goes back to the hub, keeping the search.
         ->toContain('href="/zimbabwe?q=Auditor"');
 
@@ -218,7 +219,7 @@ it('points a search with no local matches at the hubs that have some', function 
 it('renders the category and company directories and a company page', function () {
     webJob(['title' => 'Company Listed Role']);
 
-    $this->get('/categories')->assertOk()->assertSee('Web Test Category');
+    $this->get('/categories')->assertOk()->assertSee('Legal');
     $this->get('/companies')->assertOk()->assertSee('Acme Zimbabwe');
     $this->get('/companies/acme-zw')->assertOk()->assertSee('Company Listed Role');
 });
@@ -415,7 +416,7 @@ it('lists the site-wide pages in their own sitemap when this app is the public s
 
     expect($this->get('/sitemap-zimbabwe.xml')->assertOk()->getContent())
         ->toContain('<loc>https://jobs.test/zimbabwe</loc>')
-        ->toContain('<loc>https://jobs.test/zimbabwe/category/web-test-category</loc>')
+        ->toContain('<loc>https://jobs.test/zimbabwe/category/legal</loc>')
         ->toContain('<loc>https://jobs.test/zimbabwe/location/harare</loc>');
 });
 
@@ -511,7 +512,7 @@ it('offers job alerts by email and WhatsApp in the footer of every page, with a 
             ->assertSee('x-data="alertDialog"', false)
             ->assertSee('WhatsApp')
             ->assertSee('Which fields interest you?')
-            ->assertSee("toggle('categories', 'web-test-category')", false)
+            ->assertSee("toggle('categories', 'legal')", false)
             ->assertSee("toggle('locations', 'harare')", false);
     }
 });

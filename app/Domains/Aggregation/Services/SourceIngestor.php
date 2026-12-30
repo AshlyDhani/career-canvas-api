@@ -28,6 +28,8 @@ class SourceIngestor
     public function __construct(
         private readonly ScraperFactory $scrapers,
         private readonly JobIngestionService $ingestion,
+        private readonly DuplicateListings $duplicates,
+        private readonly KnownEmployers $employers,
     ) {}
 
     /**
@@ -76,6 +78,10 @@ class SourceIngestor
     {
         $listings = $this->scrapers->for($source)->fetch($source);
 
+        // Copies of a vacancy are looked for among what is on the site now.
+        $this->duplicates->forget();
+        $this->employers->forget();
+
         $created = 0;
         $updated = 0;
         $duplicated = 0;
@@ -115,7 +121,17 @@ class SourceIngestor
                 continue;
             }
 
-            ['job' => $job, 'created' => $wasCreated] = $this->ingestion->upsert($source, $listing);
+            ['job' => $job, 'created' => $wasCreated, 'duplicate' => $isCopy] = $this->ingestion->upsert($source, $listing);
+
+            // Another source's copy of a listing already on the site: no row of
+            // its own. It is tied to that listing (unless that is an employer's
+            // own post, which collection never touches) so its closing is shared.
+            if ($isCopy) {
+                $this->stage($source, $run, $listing, RawListingStatus::Duplicate, $job->job_post_id === null ? $job->id : null);
+                $duplicated++;
+
+                continue;
+            }
 
             $this->stage($source, $run, $listing, RawListingStatus::Promoted, $job->id);
 

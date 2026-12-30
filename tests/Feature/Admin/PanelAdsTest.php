@@ -95,9 +95,9 @@ it('shows the default unit in every position until told otherwise', function () 
     expect($html)->toContain('adsbygoogle.js?client=ca-pub-1111111111111111')
         ->toContain('<meta name="google-adsense-account" content="ca-pub-1111111111111111">')
         ->toContain('data-ad-slot="1000000001"')
-        // Three of the four home page positions; the fourth sits inside the
+        // Two of the three home page positions; the third sits inside the
         // job list, which is empty here.
-        ->and(substr_count($html, 'class="ad-unit'))->toBe(3)
+        ->and(substr_count($html, 'class="ad-unit'))->toBe(2)
         ->and(app(AdPositions::class)->unit('home_feed', 'leaderboard'))->toMatchArray(['slot' => '1000000001', 'format' => 'horizontal'])
         ->and(app(AdPositions::class)->unit('jobs_sidebar', 'sidebar'))->toMatchArray(['slot' => '1000000002', 'format' => 'rectangle'])
         // A shape with no unit of its own borrows another.
@@ -148,12 +148,11 @@ it('saves the Advertising page and the site follows it', function () {
 
     expect(app(AdPositions::class)->unit('home_feed', 'leaderboard'))->toBeNull()   // switched off
         ->and(app(AdPositions::class)->isOn('home_feed'))->toBeFalse()
-        ->and(substr_count($html, 'class="ad-unit'))->toBe(3)
+        ->and(substr_count($html, 'class="ad-unit'))->toBe(2)
         ->and($html)->toContain('adsbygoogle.js?client=ca-pub-2222222222222222')
         ->toContain('data-ad-client="ca-pub-1111111111111111" data-ad-slot="7000000001"')   // its own unit, with the account from its code
         ->toContain('data-ad-format="auto"')
         ->toContain('data-ad-client="ca-pub-2222222222222222" data-ad-slot="7000000009"')   // a bare number uses the site's account
-        ->toContain('data-ad-slot="1000000001"')                             // home_middle still on the default
         ->toContain('<meta name="google-site-verification" content="abc123">')
         ->toContain('<script>window.consentLoaded = true;</script>')
         ->and(strpos($html, 'google-site-verification'))->toBeLessThan(strpos($html, '</head>'))

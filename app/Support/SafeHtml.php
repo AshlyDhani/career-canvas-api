@@ -92,6 +92,27 @@ final class SafeHtml
         return trim(preg_replace('/\n{3,}/', "\n\n", $text) ?? $text);
     }
 
+    /**
+     * A title, name or place as one line of plain text. Sources send these
+     * escaped, some of them twice: "Baker&#039;s Inn", "Fitter &amp;amp; Plumber".
+     */
+    public static function line(?string $text): string
+    {
+        $text = (string) $text;
+
+        for ($i = 0; $i < 3 && str_contains($text, '&'); $i++) {
+            $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+            if ($decoded === $text) {
+                break;
+            }
+
+            $text = $decoded;
+        }
+
+        return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', $text) ?? $text);
+    }
+
     private static function children(DOMNode $node): string
     {
         $out = '';

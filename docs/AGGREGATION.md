@@ -96,13 +96,62 @@ The dedup identity is **`sha1(normalized title | company | location)`**
 (`Support\Fingerprint`). Normalization lowercases, strips punctuation, and
 collapses whitespace so trivial formatting differences collapse to one listing.
 
-Dedup happens at three layers:
+Dedup happens at four layers:
 1. **Within a run** - a fingerprint seen twice in one feed is counted once.
 2. **Across runs** - `raw_listings` is unique per `(source_id, fingerprint)`, so
    a re-seen item *updates* its `fetched_at` rather than duplicating.
 3. **Across sources** - the promoted listing's slug is
    `slug(title-company)-agg-<fp10>`. Identical listings from two different
    sources resolve to the same slug and collapse onto one `job_listings` row.
+
+4. **Across sources that spell differently** - the fingerprint only joins
+   copies spelled alike, and boards do not spell alike: one names the employer,
+   the next leaves it out or writes "The ... (RCZ)". So before a new row is
+   made, the listing is compared with the others of the same title in its hub
+   (`Services\DuplicateListings`, title read by `Support\ListingText::titleKey`):
+   - different towns: two vacancies;
+   - both name an employer: one vacancy when the names are one employer
+     (`Jobs\Support\CompanyName::same`: "The", legal endings, a short name in
+     brackets and initials aside), unless the adverts read nothing alike
+     (under 25% shared wording). Two different employers are two vacancies
+     whatever the adverts say, because an agency's template is the same for
+     every client;
+   - either has no employer: one vacancy only when the adverts are the same
+     text (60% or more of the shorter is in the longer, as runs of four words).
+
+   A copy makes no row. It fills in what the first listing lacked (employer,
+   town, job type, pay, flyer) and its `raw_listings` row is staged as
+   `duplicate`, tied to that listing. A later re-scrape that knows less never
+   blanks what a copy filled in.
+
+   `aggregation:merge-duplicates` (hourly, `--dry-run` to list) does the same
+   for listings already on the site. The copy that stays is an employer's own
+   post, then one from the employer's own site or a government portal, then
+   the one that names the employer, then the fuller advert. The dropped
+   copy's address gets a 301 to the one kept (`seo_redirects`), and saved
+   jobs, tracker entries, reports and social posts move with it.
+
+The employer's name is read from the advert when the source gives none
+(`Support\CompanyNameExtractor`): "X is hiring", "X (ABC) invites applications",
+"X seeks to recruit", "X has a vacancy", a legal-entity line at the top. It
+never names an employer for "a leading company" or "our client". When no
+statement names one, an advert headed with the name of a company already on the
+site ("BAKER'S INN" on a line of its own among the first twelve, or after a
+"Company:" label) is filed under that company (`Services\KnownEmployers`); a
+name in a sentence is never enough. `aggregation:extract-companies` (hourly,
+`--dry-run` to list) does both for listings that came in without an employer.
+
+**One employer, one company.** Sources escape names ("Baker&#039;s Inn"), so
+title, employer and place are stored as plain text (`App\Support\SafeHtml::line`).
+A listing that came in under the escaped spelling keeps its address. A name is
+filed with the company it belongs to (`Company::findByName`,
+`Jobs\Support\CompanyName::key`: no "The", legal ending, short name in
+brackets, apostrophe or trailing "Zimbabwe"). `companies:merge-duplicates`
+(hourly, `--dry-run` to list; `Jobs\Services\DuplicateCompanies`) tidies the
+names already stored and folds companies that carry one name into one page
+(`CompanyMerger`, so the old address forwards). A company an employer runs or
+has asked for is never merged by name, and names that are only alike ("Econet"
+and "Econet Wireless Zimbabwe") are left to Admin, Companies, Merge.
 
 The `-agg-` slug suffix also **confines A2's writes**: aggregated slugs never
 collide with Stream A/C's human slugs, so A2 can only ever create/update rows it
