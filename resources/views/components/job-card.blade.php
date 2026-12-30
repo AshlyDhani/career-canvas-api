@@ -46,7 +46,8 @@
             <span class="truncate">{{ $location }}@if ($job->employment_type) <span aria-hidden="true">·</span> {{ $job->employment_type }}@endif</span>
         </span>
         @if ($job->published_at)
-            <time datetime="{{ $job->published_at->toDateString() }}" class="whitespace-nowrap">{{ $job->published_at->diffForHumans(['short' => true]) }}</time>
+            {{-- The date itself, as the source gave it: "1d ago" stays "1d" for two days and goes stale in a cached page. --}}
+            <time datetime="{{ $job->published_at->toDateString() }}" class="whitespace-nowrap">Posted {{ $job->published_at->format('j M Y') }}</time>
         @endif
     </div>
 
