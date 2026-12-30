@@ -4,6 +4,7 @@ return [
     App\Domains\Admin\Providers\SiteSettingsServiceProvider::class,
     App\Domains\Advertising\Providers\AdvertisingServiceProvider::class,
     App\Domains\Aggregation\Providers\AggregationServiceProvider::class,
+    App\Domains\AutoApply\Providers\AutoApplyServiceProvider::class,
     App\Domains\Employer\Providers\ApplyRoutingServiceProvider::class,
     App\Domains\Seo\Providers\SeoServiceProvider::class,
     App\Domains\Shared\Providers\SubscriptionServiceProvider::class,
